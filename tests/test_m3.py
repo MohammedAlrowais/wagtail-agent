@@ -98,6 +98,15 @@ def test_names_with_a_long_extension_are_kept(client, editor, home):
     assert upload.file.read() == b"data"
 
 
+def test_files_over_the_limit_are_reported(client, editor, home):
+    client.force_login(editor)
+    files = [SimpleUploadedFile(f"note{i}.txt", b"hi") for i in range(12)]
+    data = client.post(reverse("wagtail_agent_upload"), {"files": files}).json()
+    assert len(data["uploads"]) == 10
+    assert [e["name"] for e in data["errors"]] == ["note10.txt", "note11.txt"]
+    assert "Only 10 files" in data["errors"][0]["error"]
+
+
 def test_downloads_keep_their_file_name(client, editor, home):
     client.force_login(editor)
     upload = uploads.save_upload(editor, SimpleUploadedFile("Annual report “2026”.pdf", b"%PDF-1.4"))

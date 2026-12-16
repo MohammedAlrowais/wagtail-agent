@@ -166,7 +166,9 @@
         }
 
         addFiles(fileList) {
-            [...fileList].slice(0, 10).forEach((file) => this.upload(file));
+            const files = [...fileList];
+            if (files.length > 10) this.appendError(this.strings.tooManyFiles);
+            files.slice(0, 10).forEach((file) => this.upload(file));
         }
 
         async upload(file) {

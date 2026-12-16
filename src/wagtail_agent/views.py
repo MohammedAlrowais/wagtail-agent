@@ -204,6 +204,8 @@ def chat(request, conversation_id=None):
                 "remove": _("Remove"),
                 "uploading": _("Uploading…"),
                 "waitUploads": _("Wait for the files to finish uploading."),
+                "tooManyFiles": _("Only %(count)s files can be added at once; the others were left out.")
+                % {"count": MAX_FILES},
             },
         },
     )
@@ -247,9 +249,11 @@ MAX_FILES = 10
 def upload(request):
     """Files dropped into the chat. Returns what was kept and what was refused."""
     _require_use(request)
-    files = request.FILES.getlist("files")[:MAX_FILES]
+    files = request.FILES.getlist("files")
     kept, refused = [], []
-    for uploaded in files:
+    too_many = _("Only %(count)s files can be added at once.") % {"count": MAX_FILES}
+    refused.extend({"name": uploaded.name, "error": too_many} for uploaded in files[MAX_FILES:])
+    for uploaded in files[:MAX_FILES]:
         try:
             item = uploads.save_upload(request.user, uploaded)
         except ValidationError as exc:
