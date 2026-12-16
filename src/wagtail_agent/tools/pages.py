@@ -138,11 +138,17 @@ def _after_save(context, page, revision, mode):
     """Publish, or start the workflow, as the admin's buttons would."""
     if mode == "publish":
         revision.publish(user=context.user, log_action=True)
+        if revision.approved_go_live_at:
+            return _("scheduled to go live on %(date)s") % {"date": _when(revision.approved_go_live_at)}
         return _("published")
     if mode == "submit":
         page.get_workflow().start(page, context.user)
         return _("submitted for moderation")
     return _("saved as a draft")
+
+
+def _when(moment):
+    return timezone.localtime(moment).strftime("%Y-%m-%d %H:%M")
 
 
 # --- finding where a page goes ---------------------------------------------------------
@@ -428,18 +434,16 @@ class PublishPage(WriteTool):
 
     def prepare(self, context, **arguments):
         page, draft, mode, go_live = self.check(context, arguments)
+        # Without go_live_at, the draft's own go-live date still schedules it.
+        scheduled = go_live or (draft.go_live_at if draft.go_live_at and draft.go_live_at > timezone.now() else None)
         rows = [{"label": _("Page"), "value": f"{page.title} ({page.url_path})", "assumed": False}]
         warnings = []
         if mode == "publish":
-            value = (
-                _("Publish on %(date)s") % {"date": timezone.localtime(go_live).strftime("%Y-%m-%d %H:%M")}
-                if go_live
-                else _("Publish now")
-            )
+            value = _("Publish on %(date)s") % {"date": _when(scheduled)} if scheduled else _("Publish now")
             rows.append({"label": _("Action"), "value": value, "assumed": False})
         else:
             rows.append(_publish_row(mode, page.get_workflow().name))
-        if go_live:
+        if scheduled:
             warnings.append(
                 _("Publishing at a future time needs the publish_scheduled command to run regularly (cron).")
             )

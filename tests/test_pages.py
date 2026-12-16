@@ -1,9 +1,11 @@
+import datetime
 import json
 
 import pytest
 from django.contrib.auth.models import Permission
 from django.core.files.base import ContentFile
 from django.urls import reverse
+from django.utils import timezone
 from wagtail.documents import get_document_model
 from wagtail.models import Collection
 from wagtail.models import GroupPagePermission
@@ -303,6 +305,26 @@ def test_publish_page_and_scheduling(superuser, news, context_for):
     assert draft.live
     with pytest.raises(ToolError, match="already live"):
         tool.prepare(context, page_id=draft.pk)
+
+
+def test_a_draft_with_a_future_go_live_date_is_scheduled_not_published(superuser, news, news_index, context_for):
+    context = context_for(superuser)
+    page = news[2]
+    page.go_live_at = timezone.make_aware(datetime.datetime(2099, 1, 1, 9))
+    page.save_revision(user=superuser)
+    tool = all_tools()["publish_page"]
+    prepared = tool.prepare(context, page_id=page.pk)
+    assert {"label": "Action", "value": "Publish on 2099-01-01 09:00", "assumed": False} in prepared.rows
+    assert any("publish_scheduled" in str(w) for w in prepared.warnings)
+    result = tool.apply(context, {"page_id": page.pk}, prepared.state)
+    assert "scheduled to go live on 2099-01-01 09:00" in result["summary"]
+    assert not NewsPage.objects.get(pk=page.pk).live
+
+    fields = news_fields(news_index, go_live_at="2099-01-01T09:00")
+    created = all_tools()["create_page"]
+    arguments = {"page_type": "testapp.NewsPage", "fields": fields, "publish": True}
+    result = created.apply(context, arguments, created.prepare(context, **arguments).state)
+    assert "scheduled to go live" in result["summary"]
 
 
 # --- editing -------------------------------------------------------------------------------
