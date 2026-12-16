@@ -463,7 +463,13 @@ def agent_settings(request):
         form = AgentSettingsForm(request.POST, instance=stored, fixed=fixed, config=current)
         if form.is_valid():
             if "test" in request.POST:
-                test = check_connection(providers.load_config(stored=form.save(commit=False)))
+                config = providers.load_config(stored=form.save(commit=False))
+                refused = _saved_key_refused(config, current, request.POST.get("api_key", "").strip())
+                if refused:
+                    test = {"ok": False, "output": "", "seconds": 0.0, "tokens": 0, "models": [], "label": ""}
+                    test["error"] = refused
+                else:
+                    test = check_connection(config)
                 # Keep what was typed so "Save" doesn't need the key pasted again.
                 form.fields["api_key"].widget.render_value = True
             else:
@@ -515,6 +521,16 @@ def page_preview(request, page_id):
     return response
 
 
+def _saved_key_refused(config, saved, typed_key):
+    """Why ``config`` may not be used: it would send the saved key, or the one in settings, to another address."""
+    if (typed_key and "api_key" not in config["fixed"]) or config["base_url"] == saved["base_url"]:
+        return ""
+    return _(
+        "The saved API key is only sent to the saved API address. Paste the key to use another address, "
+        "or save the settings first."
+    )
+
+
 def check_connection(config):
     """Ask the model for a one-word answer. Returns ok, output, seconds, tokens, label, models, error."""
     import time  # noqa: PLC0415
@@ -546,6 +562,7 @@ def agent_models(request):
     if request.method != "POST":
         raise Http404
     stored = AgentSettings.load()
+    saved = providers.load_config(stored=stored)
     provider = request.POST.get("provider", "")
     if provider not in providers.PROVIDERS or provider == "scripted":
         return JsonResponse({"models": [], "error": "Unknown provider."}, status=400)
@@ -557,7 +574,12 @@ def agent_models(request):
     )
     config = providers.load_config(stored=candidate)
     if config["provider"] != provider:  # the provider is fixed in settings
-        config = providers.load_config(stored=stored)
+        config = saved
+    refused = _saved_key_refused(config, saved, request.POST.get("api_key", "").strip())
+    if refused:
+        if provider != "openrouter":
+            return JsonResponse({"models": [], "error": refused})
+        config = {**config, "api_key": ""}  # OpenRouter lists its models without a key
     models, error = providers.list_models(config)
     return JsonResponse({"models": [list(m) for m in models], "error": error})
 

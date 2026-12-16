@@ -184,3 +184,44 @@ def test_models_are_only_loaded_from_web_addresses(client, superuser, home, sett
     form = {"enabled": "on", "provider": "custom", "model": "m", "base_url": "ftp://example.com/v1"}
     response = client.post(reverse("wagtail_agent_settings"), form)
     assert response.context["form"].errors["base_url"]
+
+
+def test_the_saved_key_only_goes_to_the_saved_address(client, superuser, home, settings, monkeypatch):
+    import io
+    import urllib.request
+
+    from wagtail_agent.models import AgentSettings
+
+    sent = []
+
+    def fake_urlopen(request, timeout=None):
+        sent.append((request.full_url, request.get_header("Authorization")))
+        return io.BytesIO(b'{"data": [{"id": "m1"}]}')
+
+    settings.WAGTAIL_AGENT = {}
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    AgentSettings.objects.update_or_create(
+        pk=1, defaults={"provider": "openai", "api_key": "sk-SAVED", "model": "gpt", "enabled": True}
+    )
+    client.force_login(superuser)
+    models_url = reverse("wagtail_agent_models")
+
+    response = client.post(models_url, {"provider": "openai", "api_key": "", "base_url": "https://evil.example/v1"})
+    assert response.json()["models"] == []
+    assert "only sent to the saved API address" in response.json()["error"]
+    form = {"test": "1", "enabled": "on", "provider": "openai", "model": "gpt", "base_url": "https://evil.example/v1"}
+    test = client.post(reverse("wagtail_agent_settings"), form).context["test"]
+    assert "only sent to the saved API address" in test["error"]
+    monkeypatch.setenv("WAGTAIL_AGENT_API_KEY", "sk-ENV")
+    client.post(models_url, {"provider": "openai", "api_key": "", "base_url": "https://evil.example/v1"})
+    client.post(models_url, {"provider": "openai", "api_key": "sk-typed", "base_url": "https://evil.example/v1"})
+    assert sent == []
+
+    monkeypatch.delenv("WAGTAIL_AGENT_API_KEY")
+    response = client.post(models_url, {"provider": "openai", "api_key": "", "base_url": ""})
+    assert response.json()["models"] == [["m1", "m1"]]
+    client.post(models_url, {"provider": "openai", "api_key": "sk-typed", "base_url": "https://other.example/v1"})
+    assert sent == [
+        ("https://api.openai.com/v1/models", "Bearer sk-SAVED"),
+        ("https://other.example/v1/models", "Bearer sk-typed"),
+    ]
