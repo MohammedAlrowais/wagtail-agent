@@ -1,4 +1,5 @@
 import datetime
+from unittest import mock
 
 import pytest
 from django.contrib.auth.models import Group
@@ -289,6 +290,33 @@ def test_translate_page_publishes_only_where_the_user_may_publish(
     translation.save(update_fields=["locked", "locked_by"])
     with pytest.raises(ToolError, match="Arabic translation is locked"):
         tool.prepare(context_for(superuser), page_id=page.pk)
+
+
+def test_translate_snippet_needs_add_and_publish_permission(django_user_model, home, context_for):
+    from wagtail_agent.tools import translate  # noqa: PLC0415
+
+    user = django_user_model.objects.create_user("changer", "c@example.com", "pw")
+    user.user_permissions.add(Permission.objects.get(codename="change_person"))
+    user = django_user_model.objects.get(pk=user.pk)
+    person = Person.objects.create(name="A")
+    service, conf = mock.Mock(), mock.Mock()
+    service.is_source.return_value = True
+    conf.snippet_models.return_value = [Person]
+    conf.is_object_excluded.return_value = False
+    translation = mock.Mock()
+    with (
+        mock.patch.object(translate, "_service", return_value=(service, conf)),
+        mock.patch.object(translate, "_targets", return_value=[mock.Mock()]),
+        mock.patch.object(Person, "get_translation_or_none", lambda self, locale: translation, create=True),
+    ):
+        tool, arguments = all_tools()["translate_snippet"], {"model": "testapp.Person", "id": person.pk}
+        with pytest.raises(ToolError, match="may not publish"):
+            tool.prepare(context_for(user), **arguments, publish=True)
+        tool.apply(context_for(user), arguments, tool.prepare(context_for(user), **arguments).state)
+        assert service.translate_object.call_args.kwargs["publish"] is False
+        translation = None
+        with pytest.raises(ToolError, match="may not add"):
+            tool.prepare(context_for(user), **arguments)
 
 
 def test_translate_needs_publish_permission(editor, news, context_for):

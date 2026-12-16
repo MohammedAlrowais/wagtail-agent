@@ -7,6 +7,7 @@ all apply unchanged. Translations run when the card is confirmed.
 from django.apps import apps
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
+from wagtail.models import DraftStateMixin
 from wagtail.permission_policies import ModelPermissionPolicy
 
 from .base import Prepared
@@ -222,19 +223,30 @@ class TranslateSnippet(WriteTool):
         targets = _targets(obj, arguments.get("locales"))
         if len(targets) > MAX_TRANSLATIONS:
             raise ToolError(f"At most {MAX_TRANSLATIONS} translations per card.")
-        return obj, targets
+        policy = ModelPermissionPolicy(model)
+        if not policy.user_has_permission(context.user, "add") and any(
+            obj.get_translation_or_none(t) is None for t in targets
+        ):
+            msg = f"You may not add {arguments['model']} snippets, so missing translations can't be created."
+            raise ToolError(msg)
+        publish = arguments.get("publish")
+        if issubclass(model, DraftStateMixin) and not policy.user_has_permission(context.user, "publish"):
+            if publish:
+                msg = f"You may not publish {arguments['model']} snippets; leave out publish or set it to false."
+                raise ToolError(msg)
+            publish = False  # not the site's options either: they may say publish
+        return obj, targets, publish
 
     def prepare(self, context, **arguments):
-        obj, targets = self.check(context, arguments)
+        obj, targets, _publish = self.check(context, arguments)
         rows = [{"label": _("Snippet"), "value": str(obj), "assumed": False}, *_rows(obj, targets)]
         return Prepared(title=_("Translate “%(title)s”") % {"title": obj}, rows=rows)
 
     def apply(self, context, arguments, state):
         service, _conf = _service()
-        obj, targets = self.check(context, arguments)
+        obj, targets, publish = self.check(context, arguments)
         results = [
-            (locale, service.translate_object(obj, locale, user=context.user, publish=arguments.get("publish")))
-            for locale in targets
+            (locale, service.translate_object(obj, locale, user=context.user, publish=publish)) for locale in targets
         ]
         return {"summary": _("Translated “%(title)s”: %(outcome)s.") % {"title": obj, "outcome": _outcome(results)}}
 
