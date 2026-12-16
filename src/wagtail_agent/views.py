@@ -22,6 +22,7 @@ from django.utils import timezone
 from django.utils import translation
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
+from wagtail.models import PreviewableMixin
 from wagtail.models import Site
 
 from . import __version__
@@ -436,7 +437,7 @@ def preview(request, proposal_id, index):
             obj = tool.preview_object(context, action["arguments"])
         except ToolError as exc:
             return HttpResponse(str(exc), content_type="text/plain; charset=utf-8", status=400)
-        if obj is None:
+        if not isinstance(obj, PreviewableMixin) or not obj.is_previewable():
             raise Http404
         response = obj.make_preview_request(request, obj.default_preview_mode)
         if hasattr(response, "render"):
@@ -530,6 +531,8 @@ def page_preview(request, page_id):
     if not (perms.can_edit() or perms.can_publish()):
         raise PermissionDenied
     draft = page.get_latest_revision_as_object()
+    if not draft.is_previewable():
+        raise Http404
     response = draft.make_preview_request(request, draft.default_preview_mode)
     if hasattr(response, "render"):
         response.render()

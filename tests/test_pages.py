@@ -791,3 +791,16 @@ def test_previews_saved_with_the_old_link_use_the_framable_view(client, editor, 
     client.force_login(editor)
     html = client.get(reverse("wagtail_agent_messages", args=[context.conversation.pk])).content.decode()
     assert f'src="{reverse("wagtail_agent_page_preview", args=[news[0].pk])}"' in html
+
+
+def test_page_types_without_preview_offer_none(client, editor, news, news_index, context_for, monkeypatch):
+    monkeypatch.setattr(NewsPage, "preview_modes", [])
+    context = context_for(editor)
+    turn(context, "Add news", create_call(news_index))
+    card = Proposal.objects.get()
+    assert card.actions[0]["preview"] is False
+    client.force_login(editor)
+    assert client.get(reverse("wagtail_agent_preview", args=[card.pk, 0])).status_code == 404
+    assert client.get(reverse("wagtail_agent_page_preview", args=[news[0].pk])).status_code == 404
+    with pytest.raises(ToolError):
+        all_tools()["preview_page"].run(context, page_id=news[0].pk)

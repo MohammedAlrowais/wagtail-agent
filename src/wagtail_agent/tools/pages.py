@@ -261,7 +261,7 @@ class CreatePage(WriteTool):
             rows.append(_publish_row(mode, getattr(parent.get_workflow(), "name", "")))
             warnings += _schedule_warning(page)
         title = _("Create %(type)s “%(title)s”") % {"type": page._meta.verbose_name, "title": page.title}  # noqa: SLF001
-        return Prepared(title=title, rows=rows, warnings=warnings, state={"mode": mode}, preview=True)
+        return Prepared(title=title, rows=rows, warnings=warnings, state={"mode": mode}, preview=page.is_previewable())
 
     def apply(self, context, arguments, state):
         page, parent, *_rest = self.build(context, arguments)
@@ -355,7 +355,7 @@ class EditPage(WriteTool):
             rows=rows,
             warnings=warnings,
             state={"mode": mode, "base_revision_id": page.latest_revision_id},
-            preview=True,
+            preview=draft.is_previewable(),
         )
 
     def apply(self, context, arguments, state):
@@ -712,7 +712,7 @@ class RevertPage(WriteTool):
             rows=rows,
             warnings=[_("It is saved as a new draft; publish it to make it live.")],
             state={"base_revision_id": page.latest_revision_id},
-            preview=True,
+            preview=page.is_previewable(),
         )
 
     def apply(self, context, arguments, state):
@@ -790,6 +790,9 @@ class PreviewPage(Tool):
         perms = page.permissions_for_user(context.user)
         if not (perms.can_edit() or perms.can_publish()):
             msg = f"You may not view the draft of “{page.title}”."
+            raise ToolError(msg)
+        if not page.is_previewable():
+            msg = f"“{page.title}” is a page type without a preview."
             raise ToolError(msg)
         return {
             "title": page.title,

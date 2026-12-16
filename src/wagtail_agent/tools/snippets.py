@@ -169,7 +169,7 @@ class CreateSnippet(_SnippetTool):
             rows=rows,
             warnings=warnings,
             state={"mode": mode},
-            preview=issubclass(model, PreviewableMixin),
+            preview=isinstance(obj, PreviewableMixin) and obj.is_previewable(),
         )
 
     def apply(self, context, arguments, state):
@@ -242,7 +242,7 @@ class EditSnippet(_SnippetTool):
             title=_("Edit “%(title)s”") % {"title": current},
             rows=rows,
             state=state,
-            preview=issubclass(model, PreviewableMixin),
+            preview=isinstance(obj, PreviewableMixin) and obj.is_previewable(),
         )
 
     def apply(self, context, arguments, state):
