@@ -66,8 +66,14 @@ class _CreateMedia(WriteTool):
 
     def build(self, context, arguments):
         upload = uploads.get_upload(context, uploads.upload_id(arguments["upload"]) or -1, self.media)
-        collection = _target_collection(context, self.media, arguments.get("collection_id"))
         model = KINDS[self.media]()
+        if upload.object_id and model._default_manager.filter(pk=upload.object_id).exists():  # noqa: SLF001
+            msg = (
+                f"upload:{upload.pk} is already in the library as {self.media} id {upload.object_id}. "
+                "Use that id instead of adding it again."
+            )
+            raise ToolError(msg)
+        collection = _target_collection(context, self.media, arguments.get("collection_id"))
         obj = model(title=arguments.get("title") or upload.name.rsplit(".", 1)[0], collection=collection)
         obj.uploaded_by_user = context.user
         if self.media == "image" and arguments.get("description") and hasattr(obj, "description"):

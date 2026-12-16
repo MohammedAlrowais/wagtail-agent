@@ -179,6 +179,18 @@ def test_using_an_upload_without_saving_it_fails_on_confirm(superuser, news, con
     assert "create_image" in proposal.result["error"]
 
 
+def test_an_upload_is_added_to_the_library_once(superuser, context_for):
+    context = context_for(superuser)
+    upload = uploads.save_upload(superuser, png())
+    create = {"name": "create_image", "arguments": {"upload": f"upload:{upload.pk}", "title": "Fair"}}
+    assert proposals.apply(context, card(context, create).pk).status == "confirmed"
+    image = get_image_model().objects.get()
+    with pytest.raises(ToolError, match=f"already in the library as image id {image.pk}"):
+        all_tools()["create_image"].prepare(context, **create["arguments"])
+    image.delete()  # once deleted, it may be added again
+    assert all_tools()["create_image"].prepare(context, **create["arguments"])
+
+
 def test_a_failed_card_leaves_no_copied_files(superuser, news, context_for):
     context = context_for(superuser)
     image_upload = uploads.save_upload(superuser, png("orphan.png"))
