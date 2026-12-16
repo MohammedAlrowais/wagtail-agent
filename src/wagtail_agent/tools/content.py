@@ -305,7 +305,8 @@ def _check_reference(model, ref, context, path, errors):
         errors.append(f"{path}: must be an id")
         return None
     if issubclass(model, Page):
-        target = Page.objects.filter(pk=ref).first()
+        # The field's own page type, so a page of another type is not found.
+        target = model.objects.filter(pk=ref).first()
     elif model in (get_image_model(), get_document_model()):
         kind = "image" if model is get_image_model() else "document"
         target = (
