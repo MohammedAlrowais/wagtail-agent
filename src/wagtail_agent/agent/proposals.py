@@ -86,11 +86,15 @@ def delete_problem(prepared):
 
 
 def apply(context, proposal_id, prompt=""):
-    """Run a card's actions in one transaction. Returns the updated Proposal."""
+    """Run a card's actions in one transaction. Returns the updated Proposal.
+
+    Its ``applied`` is False when the card was no longer waiting (e.g. another request confirmed it first).
+    """
     tools = all_tools()
     with transaction.atomic():
         proposal = Proposal.objects.select_for_update().get(pk=proposal_id)
-        if not proposal.is_pending:
+        proposal.applied = proposal.is_pending
+        if not proposal.applied:
             return proposal
         results, error = [], ""
         context.batch = {uploads.APPLYING: True}

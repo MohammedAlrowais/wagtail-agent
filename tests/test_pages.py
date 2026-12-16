@@ -613,6 +613,27 @@ def test_confirm_view_streams_the_follow_up(client, editor, news_index, context_
     assert client.post(reverse("wagtail_agent_confirm", args=[card.pk])).status_code == 409
 
 
+def test_a_confirm_that_loses_the_race_runs_no_turn(client, editor, news_index, context_for, monkeypatch):
+    context = context_for(editor)
+    turn(context, "Add news", create_call(news_index))
+    card = Proposal.objects.get()
+    apply = proposals.apply
+
+    def other_request_first(context, proposal_id, prompt=""):
+        # Another tab's confirm goes through after this request saw the card waiting.
+        apply(context, proposal_id, prompt)
+        return apply(context, proposal_id, prompt)
+
+    monkeypatch.setattr(proposals, "apply", other_request_first)
+    scripted.SCRIPT[:] = [{"text": "Saved."}]
+    client.force_login(editor)
+    calls = len(scripted.CALLS)
+    response = client.post(reverse("wagtail_agent_confirm", args=[card.pk]))
+    assert response.status_code == 409
+    assert len(scripted.CALLS) == calls
+    assert NewsPage.objects.filter(title="Book fair opens").count() == 1
+
+
 def test_confirm_questions_are_answered_on_the_card(client, editor, news_index, context_for):
     context = context_for(editor)
     fields = news_fields(

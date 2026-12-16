@@ -381,6 +381,11 @@ def confirm(request, proposal_id):
     context = _context(request, proposal.conversation)
     last_user = proposal.conversation.messages.filter(role=Message.Role.USER).last()
     proposal = proposals.apply(context, proposal.pk, prompt=last_user.content if last_user else "")
+    if not proposal.applied:  # another request decided the card meanwhile; its turn carries on
+        return JsonResponse(
+            {"error": _("This card is no longer waiting."), "html": proposals.render_card(proposal, request)},
+            status=409,
+        )
     card = {"type": "card", "id": proposal.pk, "html": proposals.render_card(proposal, request)}
     return _stream(context, lambda: run_turn(context), first=[card])
 
