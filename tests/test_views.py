@@ -297,3 +297,14 @@ def test_an_unexpected_error_in_a_turn_ends_the_stream_cleanly(client, editor, h
     assert [e["type"] for e in events][-3:] == ["error", "done", "title"]
     assert Message.objects.filter(role="assistant", content="Hello.").exists()
     assert Message.objects.filter(role="assistant").exclude(error="").exists()
+
+
+@pytest.mark.parametrize(
+    ("message", "tool"),
+    [("hello there", "search_pages"), ("create users a@example.com b@example.com", "create_users")],
+)
+def test_the_demo_model_answers_ordinary_messages(db, message, tool):
+    from dev.demo import fake_model
+
+    events = list(fake_model.stream(None, None, [{"role": "user", "content": message}], []))
+    assert [call["name"] for call in events[-1]["result"].tool_calls] == [tool]

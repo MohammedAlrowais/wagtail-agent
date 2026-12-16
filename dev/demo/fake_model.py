@@ -77,7 +77,7 @@ def stream(self, system, messages, tools):
                 call = {"name": "delete_page", "arguments": {"page_id": page.pk}}
                 yield from _text(f"Here is what deleting **{page.title}** would remove.", [call], messages)
                 return
-                emails = re.findall(r"[\w.+-]+@[\w-]+\.[\w.]+", content)
+        emails = re.findall(r"[\w.+-]+@[\w-]+\.[\w.]+", content)
         if emails and re.search(r"\b(create|add)\b.*\busers?\b", content, re.IGNORECASE):
             call = {
                 "name": "create_users",
