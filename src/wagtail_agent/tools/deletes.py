@@ -57,6 +57,20 @@ def site_below(page):
     return Site.objects.filter(root_page__path__startswith=page.path, root_page__depth__gt=page.depth).first()
 
 
+def alias_warning(ids):
+    """Wagtail keeps the aliases of a deleted page as ordinary pages; say so, or None if there are none."""
+    aliases = Page.objects.filter(alias_of_id__in=ids).exclude(pk__in=ids)
+    count = aliases.count()
+    if not count:
+        return None
+    titles = ", ".join(aliases.values_list("title", flat=True)[:SHOWN_USAGES]) + ("…" if count > SHOWN_USAGES else "")
+    return ngettext(
+        "%(count)s alias (%(titles)s) is not deleted: it becomes an ordinary page and stays live if it is live.",
+        "%(count)s aliases (%(titles)s) are not deleted: they become ordinary pages and stay live if they are live.",
+        count,
+    ) % {"count": count, "titles": titles}
+
+
 def permanent_warning():
     return _("Deleting is permanent: Wagtail has no recycle bin.")
 
@@ -153,8 +167,9 @@ class DeletePage(WriteTool):
         translations = page.get_translations().count() if hasattr(page, "get_translations") else 0
         if translations:
             warnings.append(_("Its %(count)s translations are not deleted.") % {"count": translations})
-        if page.aliases.exists():
-            warnings.append(_("Its aliases are deleted with it."))
+        aliases = alias_warning(ids)
+        if aliases:
+            warnings.append(aliases)
         return Prepared(
             title=_("Delete “%(title)s”") % {"title": page.title},
             rows=rows,

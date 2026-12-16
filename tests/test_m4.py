@@ -117,6 +117,14 @@ def test_deleting_a_page_above_another_sites_home_page_is_refused(superuser, hom
     assert Site.objects.count() == 2
 
 
+def test_delete_page_says_its_aliases_are_kept(superuser, home, news, context_for):
+    mirror = home.add_child(instance=NewsIndexPage(title="Mirror", slug="mirror"))
+    alias = news[0].create_alias(parent=mirror, update_slug="fair-alias")
+    prepared, _result = run(context_for(superuser), "delete_page", page_id=news[0].pk)
+    assert any("1 alias (Book fair opens) is not deleted" in w for w in prepared.warnings)
+    assert Page.objects.get(pk=alias.pk).alias_of_id is None  # Wagtail keeps it as an ordinary page
+
+
 def test_delete_other_objects(superuser, context_for):
     context = context_for(superuser)
     category = Category.objects.create(name="Old", slug="old")
