@@ -29,7 +29,9 @@ from . import schema
 from .base import Prepared
 from .base import ToolError
 from .base import WriteTool
+from .deletes import deleted_key
 from .deletes import page_impact
+from .deletes import page_keys
 from .deletes import permanent_warning
 from .deletes import site_below
 from .deletes import usages
@@ -61,6 +63,10 @@ class BulkTool(WriteTool):
 
     def removed_count(self, items):
         return len(items)
+
+    def deleted_keys(self, items):
+        """``Prepared.deletes`` for deleting ``items``."""
+        return [deleted_key(o) for o in items]
 
     def delete_impact(self, items):
         """``(rows, warnings)`` for deleting ``items``: where they are used."""
@@ -139,6 +145,7 @@ class BulkTool(WriteTool):
             state=state,
             danger=deleting,
             confirm_count=count if deleting else 0,
+            deletes=self.deleted_keys(items) if deleting else [],
         )
 
     def apply(self, context, arguments, state):
@@ -167,6 +174,10 @@ class BulkTool(WriteTool):
             "summary": _("%(action)s: done for %(count)s items.")
             % {"action": self.describe_action(arguments), "count": done}
         }
+
+
+def _with_descendants(pages):
+    return [pk for p in pages for pk in [p.pk, *p.get_descendants().values_list("pk", flat=True)]]
 
 
 def _usages(items):
@@ -283,9 +294,11 @@ class BulkPages(BulkTool):
     def removed_count(self, items):
         return sum(1 + p.get_descendants().count() for p in items)
 
+    def deleted_keys(self, items):
+        return page_keys(_with_descendants(items))
+
     def delete_impact(self, items):
-        ids = [pk for p in items for pk in [p.pk, *p.get_descendants().values_list("pk", flat=True)]]
-        return page_impact(ids)
+        return page_impact(_with_descendants(items))
 
     def frozen(self, context, page, arguments):
         if arguments["action"] == "delete":

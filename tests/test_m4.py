@@ -107,6 +107,17 @@ def test_the_delete_cap_covers_all_deletes_of_a_card(superuser, news, context_fo
     assert NewsPage.objects.count() == 3
 
 
+def test_a_card_cannot_delete_the_same_page_twice(superuser, news_index, news, context_for):
+    context = context_for(superuser)
+    proposal = card(
+        context,
+        {"id": "a", "name": "delete_page", "arguments": {"page_id": news_index.pk}},
+        {"id": "b", "name": "bulk_pages", "arguments": {"action": "delete", "ids": [news[0].pk]}},
+    )
+    assert proposal is None  # news[0] goes with its parent: the typed count would be 5 for 4 pages
+    assert context.conversation.messages.filter(role="tool", content__contains="delete the same item").count() == 2
+
+
 def test_delete_page_refuses_changed_subtrees(superuser, news_index, news, context_for):
     context = context_for(superuser)
     tool = all_tools()["delete_page"]

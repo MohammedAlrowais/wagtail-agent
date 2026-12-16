@@ -130,6 +130,8 @@ class Prepared:
     # (the number of items removed) before Confirm works.
     danger: bool = False
     confirm_count: int = 0
+    # What a delete removes, as "app.model:pk" keys, so one card can't delete the same item twice.
+    deletes: list = field(default_factory=list)
 
 
 class WriteTool(Tool):

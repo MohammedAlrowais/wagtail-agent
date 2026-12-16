@@ -66,6 +66,14 @@ def create(context, message, prepared_calls):
 
 def delete_problem(prepared):
     """Why the deletes of one answer can't go on one card together, or ""."""
+    seen = set()
+    for p in prepared:
+        if seen.intersection(p.deletes):
+            return (
+                "Not proposed: two of these changes delete the same item (a page's child pages are deleted with "
+                "it). Send the deletes again without the overlap."
+            )
+        seen.update(p.deletes)
     total = sum(p.confirm_count for p in prepared if p.danger)
     if total > MAX_DELETE:
         return (

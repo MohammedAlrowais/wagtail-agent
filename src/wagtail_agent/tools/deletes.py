@@ -85,6 +85,16 @@ def page_impact(ids):
     return used_in_rows(count, shown), warnings
 
 
+def deleted_key(obj):
+    """How ``Prepared.deletes`` names ``obj``; a page by its id, whatever its type."""
+    model = Page if isinstance(obj, Page) else type(obj)
+    return f"{model._meta.label_lower}:{obj.pk}"  # noqa: SLF001
+
+
+def page_keys(ids):
+    return [f"{Page._meta.label_lower}:{pk}" for pk in ids]  # noqa: SLF001
+
+
 def site_below(page):
     """A site whose home page is under ``page``: deleting ``page`` would delete that site too."""
     return Site.objects.filter(root_page__path__startswith=page.path, root_page__depth__gt=page.depth).first()
@@ -184,6 +194,7 @@ class DeletePage(WriteTool):
             state={"ids": sorted(ids)},
             danger=True,
             confirm_count=len(ids),
+            deletes=page_keys(ids),
         )
 
     def apply(self, context, arguments, state):
@@ -222,6 +233,7 @@ class _DeleteObject(WriteTool):
             warnings=[permanent_warning(), *warnings],
             danger=True,
             confirm_count=1,
+            deletes=[deleted_key(obj)],
         )
 
     def apply(self, context, arguments, state):
