@@ -2,7 +2,10 @@ import json
 
 import pytest
 from django.contrib.auth.models import Permission
+from django.core.files.base import ContentFile
 from django.urls import reverse
+from wagtail.documents import get_document_model
+from wagtail.models import Collection
 from wagtail.models import GroupPagePermission
 from wagtail.models import ModelLogEntry
 from wagtail.models import PageLogEntry
@@ -121,6 +124,21 @@ def test_content_problems_go_back_with_paths(editor, news_index, context_for):
         "fields.date:",
     ):
         assert expected in result.content, expected
+
+
+def test_rich_text_links_only_documents_the_user_may_choose(editor, superuser, news_index, context_for):
+    private = Collection.get_first_root_node().add_child(name="HR private")
+    document = get_document_model()(title="Salaries", collection=private)
+    document.file.save("salaries.pdf", ContentFile(b"%PDF-1.4"), save=False)
+    document.save()
+    body = f'<p><a href="document:{document.pk}">salaries</a></p>'
+    with pytest.raises(ToolError, match=f"no document with id {document.pk} that you can use"):
+        all_tools()["create_page"].prepare(
+            context_for(editor), **create_call(news_index, fields=news_fields(news_index, body=body))["arguments"]
+        )
+    all_tools()["create_page"].prepare(
+        context_for(superuser), **create_call(news_index, fields=news_fields(news_index, body=body))["arguments"]
+    )
 
 
 def test_where_the_page_goes(superuser, home, news_index, context_for):

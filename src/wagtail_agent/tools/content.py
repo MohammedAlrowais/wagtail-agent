@@ -57,10 +57,12 @@ def clean_rich_text(html, features, context, path, errors):
             if not Page.objects.filter(pk=ref).exists():
                 errors.append(f"{path}: there is no page with id {ref}")
             return f'<a {match.group(1)}linktype="page" id="{ref}"{match.group(4)}>'
-        from wagtail.documents import get_document_model  # noqa: PLC0415
+        from .read import _media_policy  # noqa: PLC0415
 
-        if not get_document_model().objects.filter(pk=ref).exists():
-            errors.append(f"{path}: there is no document with id {ref}")
+        # As the document chooser: only documents the user may choose.
+        documents = _media_policy("document").instances_user_has_any_permission_for(context.user, ["choose"])
+        if not documents.filter(pk=ref).exists():
+            errors.append(f"{path}: there is no document with id {ref} that you can use")
         return f'<a {match.group(1)}linktype="document" id="{ref}"{match.group(4)}>'
 
     html = well_formed(LINK.sub(link, html))
