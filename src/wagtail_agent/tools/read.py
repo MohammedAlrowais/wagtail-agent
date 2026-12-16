@@ -563,7 +563,9 @@ class ListGroups(Tool):
                 page_permissions.setdefault(f"{gpp.page.title} (id {gpp.page_id})", []).append(gpp.permission.codename)
             collection_permissions = {}
             for gcp in group.collection_permissions.select_related("collection", "permission"):
-                collection_permissions.setdefault(gcp.collection.name, []).append(gcp.permission.codename)
+                collection_permissions.setdefault(f"{gcp.collection.name} (id {gcp.collection_id})", []).append(
+                    gcp.permission.codename
+                )
             groups.append(
                 {
                     "id": group.pk,

@@ -1,5 +1,9 @@
 import pytest
+from django.contrib.auth.models import Group
+from django.contrib.auth.models import Permission
 from wagtail import hooks
+from wagtail.models import Collection
+from wagtail.models import GroupCollectionPermission
 from wagtail.models import Page
 from wagtail.models import Site
 
@@ -123,6 +127,22 @@ def test_users_groups_and_snippets(superuser, editor, context_for):
     assert run(context, "search_snippets", model="testapp.Category", query="cult")["items"][0]["title"] == "Culture"
     with pytest.raises(ToolError):
         run(context_for(editor), "describe_model", model="testapp.Category")
+
+
+def test_list_groups_tells_collections_with_the_same_name_apart(superuser, context_for):
+    root = Collection.get_first_root_node()
+    photos = root.add_child(name="Photos")
+    sub_photos = root.add_child(name="Sub").add_child(name="Photos")
+    group = Group.objects.create(name="G")
+    for collection, codename in ((photos, "add_image"), (sub_photos, "add_document")):
+        GroupCollectionPermission.objects.create(
+            group=group, collection=collection, permission=Permission.objects.get(codename=codename)
+        )
+    groups = run(context_for(superuser), "list_groups")["groups"]
+    assert next(g for g in groups if g["name"] == "G")["collection_permissions"] == {
+        f"Photos (id {photos.pk})": ["add_image"],
+        f"Photos (id {sub_photos.pk})": ["add_document"],
+    }
 
 
 def test_site_overview(superuser, news, context_for):
