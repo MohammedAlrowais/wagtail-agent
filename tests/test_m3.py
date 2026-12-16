@@ -186,6 +186,16 @@ def test_media_permissions(editor, superuser, context_for):
         all_tools()["create_image"].prepare(context_for(superuser), upload=f"upload:{upload.pk}", title="x")
 
 
+def test_the_uploads_collection_needs_add_permission_even_when_created_now(editor, context_for):
+    events = Collection.get_first_root_node().add_child(name="Events")  # sorts after "AI uploads"
+    GroupCollectionPermission.objects.create(
+        group=editor.groups.get(), collection=events, permission=Permission.objects.get(codename="add_image")
+    )
+    upload = uploads.save_upload(editor, png())
+    with pytest.raises(ToolError, match="may not add images to the collection “AI uploads”"):
+        all_tools()["create_image"].prepare(context_for(editor), upload=f"upload:{upload.pk}", title="x")
+
+
 def test_documents_and_edits(superuser, context_for):
     context = context_for(superuser)
     upload = uploads.save_upload(superuser, SimpleUploadedFile("report.pdf", b"%PDF-1.4 report"))

@@ -26,8 +26,6 @@ def _collection_policy():
 
 def _target_collection(context, kind, collection_id):
     """The collection to save into, checked for the user's add permission."""
-    policy = _media_policy(kind)
-    allowed = policy.collections_user_has_permission_for(context.user, "add")
     if collection_id:
         collection = Collection.objects.filter(pk=collection_id).first()
         if collection is None:
@@ -35,7 +33,9 @@ def _target_collection(context, kind, collection_id):
             raise ToolError(msg)
     else:
         collection = uploads.upload_collection()
-    # Permissions reach down to child collections, including one created just now.
+    # Permissions reach down to child collections, including one created just now. The check is built
+    # only now: creating a collection can move its siblings' tree paths.
+    allowed = _media_policy(kind).collections_user_has_permission_for(context.user, "add")
     if not allowed.filter(pk=collection.pk).exists():
         msg = f"You may not add {kind}s to the collection “{collection.name}”."
         raise ToolError(msg)
