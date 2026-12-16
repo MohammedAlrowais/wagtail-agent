@@ -11,6 +11,7 @@ from wagtail.models import Collection
 from wagtail.models import GroupCollectionPermission
 from wagtail.models import GroupPagePermission
 from wagtail.models import Locale
+from wagtail.models import Page
 from wagtail.models import ReferenceIndex
 from wagtail.models import Site
 
@@ -178,6 +179,20 @@ def test_bulk_delete_counts_child_pages_and_is_capped(superuser, home, news_inde
     monkeypatch.setattr(bulk, "MAX_DELETE", 2)
     with pytest.raises(ToolError, match="at most 2"):
         all_tools()["bulk_pages"].prepare(context, action="delete", filter={"parent_id": home.pk})
+
+
+def test_bulk_move_keeps_child_pages_under_their_selected_parent(superuser, home, context_for):
+    hub = home.add_child(instance=Page(title="Hub", slug="hub"))
+    section = hub.add_child(instance=Page(title="Section", slug="section"))
+    child = section.add_child(instance=Page(title="Child", slug="child"))
+    target = hub.add_child(instance=Page(title="Target", slug="target"))
+    prepared, _result = run(
+        context_for(superuser), "bulk_pages", action="move", ids=[section.pk, child.pk], new_parent_id=target.pk
+    )
+    assert prepared.state["ids"] == [section.pk]  # the child moves with its parent
+    assert Page.objects.get(pk=section.pk).get_parent().pk == target.pk
+    assert Page.objects.get(pk=child.pk).get_parent().pk == section.pk
+    assert not any(Page.find_problems())
 
 
 def test_bulk_stale_list_fails(superuser, news, context_for):

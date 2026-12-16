@@ -251,10 +251,12 @@ class BulkPages(BulkTool):
 
     def select(self, context, arguments):
         items, skipped = super().select(context, arguments)
-        if arguments["action"] == "delete":
-            # A page deleted with its parent needn't be listed twice.
+        if arguments["action"] in ("delete", "move"):
+            # A page deleted or moved with its parent needn't be listed twice; moving it after its
+            # parent would also work on a stale place in the tree.
             paths = [p.path for p in items]
             items = [p for p in items if not any(p.path.startswith(other) and p.path != other for other in paths)]
+        if arguments["action"] == "delete":
             if self.removed_count(items) > MAX_DELETE:
                 raise ToolError(f"With their child pages that is more than {MAX_DELETE} pages; narrow the filter.")
         return items, skipped
