@@ -18,28 +18,43 @@
 
     function safeUrl(url) {
         const value = url.trim();
-        if (/^(https?:\/\/|mailto:|\/(?!\/))/i.test(value)) return value;
+        // Browsers read a backslash as "/": "/\evil.example" would be another site.
+        if (/^(https?:\/\/|mailto:|\/(?!\/))/i.test(value) && !value.includes("\\")) return value;
         return null;
     }
 
+    function isExternal(href) {
+        if (!/^https?:/i.test(href)) return false;
+        try {
+            return new URL(href, window.location.href).origin !== window.location.origin;
+        } catch (error) {
+            return true;
+        }
+    }
+
     function inline(text) {
-        // `code` first, kept aside so its content isn't formatted.
+        // `code` first, kept aside so its content isn't formatted; links' tags too, so their
+        // addresses aren't.
         const codes = [];
-        let html = escapeHtml(text).replace(/`([^`\n]+)`/g, (_, code) => {
+        const links = [];
+        let html = escapeHtml(text.replace(/[\u0000\u0001]/g, "")).replace(/`([^`\n]+)`/g, (_, code) => {
             codes.push(code);
             return `\u0000${codes.length - 1}\u0000`;
         });
         html = html.replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g, (match, label, url) => {
             const href = safeUrl(url.replace(/&amp;/g, "&"));
             if (!href) return label;
-            const external = /^https?:/i.test(href) && !href.startsWith(window.location.origin);
-            return `<a href="${escapeHtml(href)}"${external ? ' target="_blank" rel="noopener noreferrer"' : ""}>${label}</a>`;
+            const external = isExternal(href) ? ' target="_blank" rel="noopener noreferrer"' : "";
+            links.push(`<a href="${escapeHtml(href)}"${external}>`);
+            return `\u0001${links.length - 1}\u0001${label}</a>`;
         });
         html = html
             .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
             .replace(/(^|[^*\w])\*([^*\n]+)\*(?!\w)/g, "$1<em>$2</em>")
             .replace(/(^|[^_\w])_([^_\n]+)_(?!\w)/g, "$1<em>$2</em>");
-        return html.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[Number(i)]}</code>`);
+        return html
+            .replace(/\u0001(\d+)\u0001/g, (_, i) => links[Number(i)])
+            .replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[Number(i)]}</code>`);
     }
 
     function isTableRow(line) {

@@ -1,4 +1,7 @@
 import json
+import shutil
+import subprocess
+from pathlib import Path
 
 import pytest
 from django.urls import reverse
@@ -312,3 +315,34 @@ def test_the_demo_model_answers_ordinary_messages(db, message, tool):
 
     events = list(fake_model.stream(None, None, [{"role": "user", "content": message}], []))
     assert [call["name"] for call in events[-1]["result"].tool_calls] == [tool]
+
+
+MARKDOWN_CHECK = """
+global.window = {location: {origin: "https://cms.example.org", href: "https://cms.example.org/admin/agent/"}};
+require(process.argv[1]);
+console.log(JSON.stringify(process.argv.slice(2).map(window.wagtailAgentMarkdown.render)));
+"""
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node")
+def test_markdown_links_stay_where_they_say():
+    script = Path(__file__).parent.parent / "src" / "wagtail_agent" / "static" / "wagtail_agent" / "markdown.js"
+    sources = [
+        "[a](/\\evil.example/path)",
+        "[a](https://cms.example.org.evil.com/)",
+        "[a](/admin/pages/_x_/) and _this_",
+        "[a](/admin/pages/3/)",
+        "[a](https://cms.example.org/admin/)",
+        "[a](https://example.com/)",
+    ]
+    output = subprocess.run(
+        ["node", "-e", MARKDOWN_CHECK, str(script), *sources], capture_output=True, text=True, check=True
+    ).stdout
+    escaped, lookalike, emphasis, internal, same_site, external = json.loads(output)
+    assert "<a" not in escaped
+    assert 'target="_blank"' in lookalike
+    assert 'href="/admin/pages/_x_/"' in emphasis
+    assert "<em>this</em>" in emphasis
+    assert internal == '<p><a href="/admin/pages/3/">a</a></p>'
+    assert same_site == '<p><a href="https://cms.example.org/admin/">a</a></p>'
+    assert 'target="_blank" rel="noopener noreferrer"' in external
