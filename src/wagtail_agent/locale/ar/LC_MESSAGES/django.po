@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: wagtail-agent\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 12:36-0600\n"
+"POT-Creation-Date: 2026-12-16 12:49-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: \n"
 "Language-Team: Arabic\n"
@@ -18,64 +18,64 @@ msgid "You have used today's AI budget. It resets at midnight."
 msgstr ""
 "استهلكت رصيدك اليومي من الذكاء الاصطناعي. يتجدد الرصيد عند منتصف الليل."
 
-#: agent/loop.py:147
+#: agent/loop.py:149
 msgid "Stopped before the answer was finished."
 msgstr "توقّف قبل اكتمال الإجابة."
 
-#: agent/loop.py:151
+#: agent/loop.py:153 providers/chat.py:83 providers/claude.py:111
 msgid "The AI provider ended the answer unexpectedly."
 msgstr "أنهى مزوّد الذكاء الاصطناعي الإجابة بشكل غير متوقع."
 
-#: agent/loop.py:171
+#: agent/loop.py:173
 msgid "The AI model declined to answer this request."
 msgstr "رفض نموذج الذكاء الاصطناعي الإجابة على هذا الطلب."
 
-#: agent/loop.py:176
+#: agent/loop.py:178
 msgid "The answer was too long and was cut off. Ask for less at a time."
 msgstr "كانت الإجابة أطول من اللازم فقُطعت. اطلب أقل في كل مرة."
 
-#: agent/loop.py:181
+#: agent/loop.py:183
 msgid "The AI provider's content filter blocked the answer."
 msgstr "حجب مرشّح المحتوى لدى مزوّد الذكاء الاصطناعي الإجابة."
 
-#: agent/loop.py:192
+#: agent/loop.py:194
 msgid "Not run: the tool-call limit was reached."
 msgstr "لم تُنفَّذ: بلغ عدد استدعاءات الأدوات الحد الأقصى."
 
-#: agent/loop.py:193
+#: agent/loop.py:195
 msgid ""
 "The assistant needed too many steps for one message. Try a narrower request."
 msgstr "احتاج المساعد إلى خطوات كثيرة جدًا لرسالة واحدة. جرّب طلبًا أضيق."
 
-#: agent/loop.py:206
+#: agent/loop.py:208
 msgid "limit reached"
 msgstr "بلغ الحد"
 
-#: agent/loop.py:215 agent/loop.py:263
+#: agent/loop.py:217 agent/loop.py:269
 msgid "not prepared"
 msgstr "لم يُجهَّز"
 
-#: agent/loop.py:279 agent/loop.py:373
+#: agent/loop.py:285 agent/loop.py:379
 msgid "prepared"
 msgstr "جُهِّز"
 
-#: agent/loop.py:326
+#: agent/loop.py:332
 msgid "unknown tool"
 msgstr "أداة غير معروفة"
 
-#: agent/loop.py:329 agent/loop.py:363
+#: agent/loop.py:335 agent/loop.py:369
 msgid "invalid arguments"
 msgstr "مدخلات غير صحيحة"
 
-#: agent/loop.py:331
+#: agent/loop.py:337
 msgid "not available"
 msgstr "غير متاحة"
 
-#: agent/loop.py:341 agent/loop.py:372
+#: agent/loop.py:347 agent/loop.py:378
 msgid "the tool failed"
 msgstr "فشلت الأداة"
 
-#: agent/loop.py:369
+#: agent/loop.py:375
 msgid "needs changes"
 msgstr "يحتاج تعديلات"
 
@@ -119,56 +119,56 @@ msgstr "%(name)s (جديدة، من هذه المحادثة)"
 msgid "Wagtail AI agent"
 msgstr "وكيل الذكاء الاصطناعي في Wagtail"
 
-#: forms.py:12 models.py:23
+#: forms.py:13 models.py:23
 msgid "API key"
 msgstr "مفتاح API"
 
-#: forms.py:15
+#: forms.py:16
 msgid ""
 "Paste the key from your provider's dashboard. Leave empty to keep the saved "
 "key."
 msgstr ""
 "الصق المفتاح من لوحة تحكم المزوّد. اتركه فارغًا للإبقاء على المفتاح المحفوظ."
 
-#: forms.py:17
+#: forms.py:18
 msgid "Remove the saved key"
 msgstr "احذف المفتاح المحفوظ"
 
-#: forms.py:32
+#: forms.py:34
 #, python-format
 msgid "Saved key ending in …%(end)s"
 msgstr "مفتاح محفوظ ينتهي بـ …%(end)s"
 
-#: forms.py:42 forms.py:50
+#: forms.py:44 forms.py:52
 msgid "Set in the project's settings; change it there."
 msgstr "مضبوط في إعدادات المشروع؛ غيّره من هناك."
 
-#: forms.py:69
+#: forms.py:71
 msgid "Enter the API address for an OpenAI-compatible provider."
 msgstr "أدخل عنوان الـAPI لمزوّد متوافق مع OpenAI."
 
-#: forms.py:74 models.py:93 templates/wagtail_agent/activity.html:22
+#: forms.py:76 models.py:93 templates/wagtail_agent/activity.html:22
 #: tools/users.py:376
 msgid "User"
 msgstr "المستخدم"
 
-#: forms.py:75 templates/wagtail_agent/activity.html:23
+#: forms.py:77 templates/wagtail_agent/activity.html:23
 msgid "Tool"
 msgstr "الأداة"
 
-#: forms.py:76 templates/wagtail_agent/activity.html:24
+#: forms.py:78 templates/wagtail_agent/activity.html:24
 msgid "Kind"
 msgstr "النوع"
 
-#: forms.py:76 forms.py:85
+#: forms.py:78 forms.py:87
 msgid "All"
 msgstr "الكل"
 
-#: forms.py:77 tools/redirects.py:126
+#: forms.py:79 tools/redirects.py:126
 msgid "From"
 msgstr "من"
 
-#: forms.py:78 tools/redirects.py:127
+#: forms.py:80 tools/redirects.py:127
 msgid "To"
 msgstr "إلى"
 
@@ -250,7 +250,7 @@ msgstr ""
 "تُضاف إلى كل محادثة: ما هو الموقع وجمهوره وأسلوبه وقواعده. مثال: «عربية فصحى "
 "رسمية. عناوين الأخبار أقل من 80 حرفًا. أضف دائمًا ملخصًا بالإنجليزية.»"
 
-#: models.py:52 models.py:53 views.py:479
+#: models.py:52 models.py:53 views.py:487
 msgid "AI agent settings"
 msgstr "إعدادات وكيل الذكاء الاصطناعي"
 
@@ -326,7 +326,7 @@ msgstr "التاريخ"
 msgid "AI agent action"
 msgstr "إجراء وكيل الذكاء الاصطناعي"
 
-#: models.py:182 views.py:578 wagtail_hooks.py:89
+#: models.py:182 views.py:602 wagtail_hooks.py:89
 msgid "AI agent activity"
 msgstr "نشاط وكيل الذكاء الاصطناعي"
 
@@ -338,60 +338,70 @@ msgstr "صورة"
 msgid "Document"
 msgstr "مستند"
 
-#: providers/base.py:128
+#: providers/base.py:131
 msgid "The AI agent is switched off in Settings → AI agent."
 msgstr "وكيل الذكاء الاصطناعي متوقف من الإعدادات ← وكيل الذكاء الاصطناعي."
 
-#: providers/base.py:131
+#: providers/base.py:134
 #, python-format
 msgid "Unknown AI provider %(name)r."
 msgstr "مزوّد ذكاء اصطناعي غير معروف %(name)r."
 
-#: providers/base.py:135 providers/claude.py:39 providers/claude.py:43
+#: providers/base.py:138 providers/claude.py:39 providers/claude.py:43
 msgid "No API key is set: add one in Settings → AI agent."
 msgstr "لم يُضبط مفتاح API: أضفه من الإعدادات ← وكيل الذكاء الاصطناعي."
 
-#: providers/base.py:137
+#: providers/base.py:140
 msgid "No model is chosen in Settings → AI agent."
 msgstr "لم يُختر نموذج من الإعدادات ← وكيل الذكاء الاصطناعي."
 
-#: providers/base.py:139
+#: providers/base.py:142
 msgid "No API address is set for this provider."
 msgstr "لم يُضبط عنوان API لهذا المزوّد."
 
-#: providers/base.py:182 providers/claude.py:216
+#: providers/base.py:144
+msgid "The API address must start with http:// or https://."
+msgstr "يجب أن يبدأ عنوان API بـ http:// أو https://."
+
+#: providers/base.py:187 providers/chat.py:180 providers/claude.py:236
 #, python-format
 msgid "Could not reach the AI provider (%(error)s)."
 msgstr "تعذّر الوصول إلى مزوّد الذكاء الاصطناعي (%(error)s)."
 
-#: providers/claude.py:99
+#: providers/chat.py:116
+msgid ""
+"The API address did not answer like an OpenAI-compatible API. Check the "
+"address."
+msgstr "لم يُجب عنوان API كما تُجيب واجهة API متوافقة مع OpenAI. تحقّق من العنوان."
+
+#: providers/claude.py:106
 msgid "The model sent an unreadable tool call. Try again."
 msgstr "أرسل النموذج استدعاء أداة غير مقروء. حاول مرة أخرى."
 
-#: providers/claude.py:201
+#: providers/claude.py:221
 msgid "The API key was rejected."
 msgstr "رُفض مفتاح الـAPI."
 
-#: providers/claude.py:203
+#: providers/claude.py:223
 #, python-format
 msgid "The API key may not use this model (%(error)s)."
 msgstr "لا يحق لمفتاح الـAPI استخدام هذا النموذج (%(error)s)."
 
-#: providers/claude.py:205
+#: providers/claude.py:225
 #, python-format
 msgid "Model not found (%(error)s)."
 msgstr "النموذج غير موجود (%(error)s)."
 
-#: providers/claude.py:207
+#: providers/claude.py:227
 msgid "The AI provider is rate limiting requests; try again in a minute."
 msgstr "يحدّ مزوّد الذكاء الاصطناعي من عدد الطلبات؛ حاول بعد دقيقة."
 
-#: providers/claude.py:209
+#: providers/claude.py:229
 #, python-format
 msgid "The AI provider refused the request: %(error)s"
 msgstr "رفض مزوّد الذكاء الاصطناعي الطلب: %(error)s"
 
-#: providers/claude.py:211
+#: providers/claude.py:231
 #, python-format
 msgid "The AI provider failed (HTTP %(status)s): %(error)s"
 msgstr "تعطّل مزوّد الذكاء الاصطناعي (HTTP %(status)s): %(error)s"
@@ -938,12 +948,24 @@ msgid ""
 msgid_plural ""
 "%(count)s aliases (%(titles)s) are not deleted: they become ordinary pages "
 "and stay live if they are live."
-msgstr[0] "لا يُحذف أي اسم مستعار (%(titles)s): تصبح صفحات عادية وتبقى منشورة إن كانت منشورة."
-msgstr[1] "لا يُحذف الاسم المستعار (%(titles)s): يصبح صفحة عادية ويبقى منشورًا إن كان منشورًا."
-msgstr[2] "لا يُحذف الاسمان المستعاران (%(titles)s): يصبحان صفحتين عاديتين ويبقيان منشورين إن كانا منشورين."
-msgstr[3] "لا تُحذف %(count)s أسماء مستعارة (%(titles)s): تصبح صفحات عادية وتبقى منشورة إن كانت منشورة."
-msgstr[4] "لا يُحذف %(count)s اسمًا مستعارًا (%(titles)s): تصبح صفحات عادية وتبقى منشورة إن كانت منشورة."
-msgstr[5] "لا يُحذف %(count)s اسم مستعار (%(titles)s): تصبح صفحات عادية وتبقى منشورة إن كانت منشورة."
+msgstr[0] ""
+"لا يُحذف أي اسم مستعار (%(titles)s): تصبح صفحات عادية وتبقى منشورة إن كانت "
+"منشورة."
+msgstr[1] ""
+"لا يُحذف الاسم المستعار (%(titles)s): يصبح صفحة عادية ويبقى منشورًا إن كان "
+"منشورًا."
+msgstr[2] ""
+"لا يُحذف الاسمان المستعاران (%(titles)s): يصبحان صفحتين عاديتين ويبقيان "
+"منشورين إن كانا منشورين."
+msgstr[3] ""
+"لا تُحذف %(count)s أسماء مستعارة (%(titles)s): تصبح صفحات عادية وتبقى منشورة "
+"إن كانت منشورة."
+msgstr[4] ""
+"لا يُحذف %(count)s اسمًا مستعارًا (%(titles)s): تصبح صفحات عادية وتبقى منشورة "
+"إن كانت منشورة."
+msgstr[5] ""
+"لا يُحذف %(count)s اسم مستعار (%(titles)s): تصبح صفحات عادية وتبقى منشورة إن "
+"كانت منشورة."
 
 #: tools/deletes.py:118
 msgid "Deleting is permanent: Wagtail has no recycle bin."
@@ -1804,9 +1826,17 @@ msgstr "اكتب %(count)s لتأكيد الحذف."
 msgid "Conversation deleted."
 msgstr "حُذفت المحادثة."
 
-#: views.py:471
+#: views.py:479
 msgid "AI agent settings saved."
 msgstr "حُفظت إعدادات وكيل الذكاء الاصطناعي."
+
+#: views.py:531
+msgid ""
+"The saved API key is only sent to the saved API address. Paste the key to "
+"use another address, or save the settings first."
+msgstr ""
+"لا يُرسَل مفتاح API المحفوظ إلا إلى عنوان API المحفوظ. الصق المفتاح لاستخدام "
+"عنوان آخر، أو احفظ الإعدادات أولًا."
 
 #: wagtail_hooks.py:82
 msgid "AI agent"
