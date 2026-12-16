@@ -107,11 +107,36 @@ WAGTAIL_AGENT = {
     "MAX_UPLOAD_SIZE": 20 * 1024 * 1024,
     "UPLOAD_COLLECTION": "AI uploads",  # default collection for new images and documents
     "MAX_USERS_PER_CARD": 20,
+    "INCLUDE_MODELS": [],           # page and snippet types the agent may use; empty for all
+    "EXCLUDE_MODELS": [],           # page and snippet types it may never use
+    "MODEL_INSTRUCTIONS": {},       # {"news.NewsPage": "..."}: guidance for one type
 }
 ```
 
 Pick a model that can call tools. With Claude and no key set, the `anthropic`
 SDK also accepts `ANTHROPIC_API_KEY`.
+
+### Choosing the page and snippet types the agent uses
+
+```python
+WAGTAIL_AGENT = {
+    "EXCLUDE_MODELS": ["base.FormPage", "base.FooterText"],
+    "MODEL_INSTRUCTIONS": {
+        "news.NewsPage": "Keep the intro under 40 words and always set a listing image.",
+    },
+}
+```
+
+Types are given as `"app.Model"` labels (case doesn't matter). With
+`INCLUDE_MODELS` set, the agent uses only the types listed there, so include the
+parent page types it should add pages under. A type in `EXCLUDE_MODELS` is left
+out even if it is included. The agent can't find, read, create, change, publish,
+delete or translate pages and snippets of a left-out type, and it refuses to
+delete, copy or unpublish a page together with child pages of such a type.
+Images, documents, users and groups are not affected.
+
+`MODEL_INSTRUCTIONS` are shown to the agent with the type's fields whenever it
+looks the type up, which it does before writing content of that type.
 
 ### Uploads and email
 

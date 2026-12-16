@@ -54,6 +54,11 @@ class CountBookings(Tool):
 - **Varying schemas:** to build the schema per user or site, override
   `get_input_schema(context)`. For the description, override
   `get_description(context)`.
+- **Page and snippet types the project left out** (`INCLUDE_MODELS`,
+  `EXCLUDE_MODELS`): a tool that looks up pages or models itself should respect
+  them too. `wagtail_agent.tools.schema` has `find_model(label)`,
+  `is_allowed(model)`, `page_models()`, `snippet_models()` and
+  `allowed_pages(queryset)`.
 
 ## Write tools
 

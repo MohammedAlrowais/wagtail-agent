@@ -200,3 +200,81 @@ def test_search_looks_only_among_pages_the_user_can_see(editor, home, news_index
         others.add_child(instance=NewsPage(title=f"Zebra {i}", slug=f"z{i}", date="2026-12-01", intro="zebra"))
     visible = PagePermissionPolicy().explorable_instances(editor).filter(locale__language_code="en")
     assert _search_ids(visible, "zebra", most=1) == [mine.pk]
+
+
+# --- the models a project lets the agent use --------------------------------------------------
+
+
+def _refused(context, name, **arguments):
+    with pytest.raises(ToolError):
+        all_tools()[name].prepare(context, **arguments)
+
+
+def test_excluded_page_types_are_invisible_and_unusable(settings, superuser, home, news_index, news, context_for):
+    from wagtail.models import Locale
+
+    settings.WAGTAIL_AGENT = {"PROVIDER": "scripted", "EXCLUDE_MODELS": ["testapp.newspage"]}
+    context, page = context_for(superuser), news[0]
+    assert "testapp.NewsPage" not in [t["model"] for t in run(context, "get_site_overview")["page_types"]]
+    assert run(context, "describe_model", model="testapp.NewsIndexPage")["allowed_child_types"] == []
+    with pytest.raises(ToolError):
+        run(context, "describe_model", model="testapp.NewsPage")
+    assert run(context, "search_pages", query="fair")["total"] == 0
+    assert run(context, "search_pages", parent_id=news_index.pk)["total"] == 0
+    with pytest.raises(ToolError):
+        run(context, "search_pages", page_type="testapp.NewsPage")
+    with pytest.raises(ToolError):
+        run(context, "get_page", page_id=page.pk)
+    with pytest.raises(ToolError):
+        run(context, "get_page_history", page_id=page.pk)
+    _refused(context, "create_page", page_type="testapp.NewsPage", fields={"title": "New"})
+    _refused(context, "edit_page", page_id=page.pk, fields={"title": "Changed"})
+    _refused(context, "publish_page", page_id=page.pk)
+    _refused(context, "move_page", page_id=page.pk, new_parent_id=news_index.pk)
+    _refused(context, "delete_page", page_id=page.pk)
+    _refused(context, "bulk_pages", action="unpublish", ids=[p.pk for p in news])
+    # Pages above them can't take them along either.
+    with pytest.raises(ToolError, match="may not use"):
+        all_tools()["delete_page"].prepare(context, page_id=news_index.pk)
+    with pytest.raises(ToolError, match="may not use"):
+        all_tools()["copy_page"].prepare(context, page_id=news_index.pk, new_title="Copy", include_children=True)
+    Locale.objects.create(language_code="ar")
+    _refused(context, "translate_page", page_id=page.pk)
+
+
+def test_excluded_snippet_types_are_invisible_and_unusable(settings, superuser, context_for):
+    settings.WAGTAIL_AGENT = {"PROVIDER": "scripted", "EXCLUDE_MODELS": ["testapp.Category"]}
+    context = context_for(superuser)
+    category = Category.objects.create(name="Culture", slug="culture")
+    assert "testapp.Category" not in [m["model"] for m in run(context, "list_snippet_types")["models"]]
+    for name, arguments in [
+        ("describe_model", {"model": "testapp.Category"}),
+        ("search_snippets", {"model": "testapp.Category"}),
+        ("get_snippet", {"model": "testapp.Category", "id": category.pk}),
+    ]:
+        with pytest.raises(ToolError):
+            run(context, name, **arguments)
+    _refused(context, "create_snippet", model="testapp.Category", fields={"name": "Art", "slug": "art"})
+    _refused(context, "edit_snippet", model="testapp.Category", id=category.pk, fields={"name": "Art"})
+    _refused(context, "delete_snippet", model="testapp.Category", id=category.pk)
+    _refused(context, "bulk_snippets", model="testapp.Category", action="delete", ids=[category.pk])
+    assert Category.objects.count() == 1
+
+
+def test_include_models_keeps_every_other_type_away(settings, superuser, home, news_index, news, context_for):
+    settings.WAGTAIL_AGENT = {"PROVIDER": "scripted", "INCLUDE_MODELS": ["testapp.HomePage", "testapp.NewsIndexPage"]}
+    context = context_for(superuser)
+    types = [t["model"] for t in run(context, "get_site_overview")["page_types"]]
+    assert sorted(types) == ["testapp.HomePage", "testapp.NewsIndexPage"]
+    assert run(context, "search_pages")["total"] == 2  # home and news, not the news items
+    assert not any(name == "list_snippet_types" for name in available_tools(context))
+
+
+def test_model_instructions_come_with_the_fields(settings, superuser, context_for):
+    settings.WAGTAIL_AGENT = {
+        "PROVIDER": "scripted",
+        "MODEL_INSTRUCTIONS": {"testapp.newspage": "Keep the intro under 30 words."},
+    }
+    context = context_for(superuser)
+    assert run(context, "describe_model", model="testapp.NewsPage")["instructions"] == "Keep the intro under 30 words."
+    assert "instructions" not in run(context, "describe_model", model="testapp.NewsIndexPage")

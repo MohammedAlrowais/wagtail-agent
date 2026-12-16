@@ -37,7 +37,7 @@ package (`wagtail-agent`, app `wagtail_agent`) for any Wagtail 6.3+ project.
 - **Model introspection:** fields come from each model's admin edit form
   (panels and inline panels), including StreamField blocks and rich-text
   features. Projects can include or exclude models and add instructions per
-  model.
+  model (`INCLUDE_MODELS`, `EXCLUDE_MODELS`, `MODEL_INSTRUCTIONS`).
 - **Publishing:** saving creates a draft revision. "Publish it" is an action
   like any other, behind a confirm card. It does exactly what the admin would
   do for this user: it publishes if they have publish permission, and submits

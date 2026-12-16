@@ -12,10 +12,8 @@ from wagtail.models import Collection
 from wagtail.models import Locale
 from wagtail.models import Page
 from wagtail.models import Site
-from wagtail.models import get_page_models
 from wagtail.permission_policies import ModelPermissionPolicy
 from wagtail.permission_policies.pages import PagePermissionPolicy
-from wagtail.snippets.models import get_snippet_models
 
 from . import schema
 from .base import Tool
@@ -102,7 +100,7 @@ class GetSiteOverview(Tool):
                     "name": str(model._meta.verbose_name),
                     "pages": counts.get(schema.label(model), 0),
                 }  # noqa: SLF001
-                for model in get_page_models()
+                for model in schema.page_models()
                 if model is not Page
             ],
         }
@@ -191,7 +189,7 @@ class SearchPages(Tool):
     }
 
     def run(self, context, query="", page_type="", parent_id=None, status="any", locale="", limit=20):
-        pages = PagePermissionPolicy().explorable_instances(context.user).exclude(depth=1)
+        pages = schema.allowed_pages(PagePermissionPolicy().explorable_instances(context.user).exclude(depth=1))
         if page_type:
             model = schema.find_model(page_type)
             if model is None or not schema.is_page_model(model):
@@ -199,7 +197,8 @@ class SearchPages(Tool):
                 raise ToolError(msg)
             pages = pages.type(model)
         if parent_id is not None:
-            parent = PagePermissionPolicy().explorable_instances(context.user).filter(pk=parent_id).first()
+            parent = schema.allowed_pages(PagePermissionPolicy().explorable_instances(context.user))
+            parent = parent.filter(pk=parent_id).first()
             if parent is None:
                 msg = f"No page with id {parent_id} that you can see."
                 raise ToolError(msg)
@@ -238,7 +237,8 @@ class GetPage(Tool):
     }
 
     def run(self, context, page_id):
-        page = PagePermissionPolicy().explorable_instances(context.user).filter(pk=page_id).first()
+        page = schema.allowed_pages(PagePermissionPolicy().explorable_instances(context.user))
+        page = page.filter(pk=page_id).first()
         if page is None:
             msg = f"No page with id {page_id} that you can see."
             raise ToolError(msg)
@@ -269,7 +269,9 @@ class GetPage(Tool):
 
 
 def _snippet_models(user):
-    return [m for m in get_snippet_models() if ModelPermissionPolicy(m).user_has_any_permission(user, ANY_MODEL_ACTION)]
+    return [
+        m for m in schema.snippet_models() if ModelPermissionPolicy(m).user_has_any_permission(user, ANY_MODEL_ACTION)
+    ]
 
 
 def _snippet_model(user, name):

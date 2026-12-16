@@ -19,7 +19,6 @@ from wagtail.actions.revert_to_page_revision import RevertToPageRevisionAction
 from wagtail.actions.unpublish_page import UnpublishPageAction
 from wagtail.admin.admin_url_finder import AdminURLFinder
 from wagtail.models import Page
-from wagtail.models import get_page_models
 from wagtail.permission_policies.pages import PagePermissionPolicy
 
 from . import content
@@ -57,7 +56,15 @@ CONTENT_PROPERTIES = {
 
 
 def _explorable(user):
-    return PagePermissionPolicy().explorable_instances(user)
+    """The pages the user could see in the admin, but none of a type the project keeps from the agent."""
+    return schema.allowed_pages(PagePermissionPolicy().explorable_instances(user))
+
+
+def refuse_hidden_below(page, doing):
+    """Refuse ``doing`` (e.g. "deleted") to ``page`` when it would reach child pages the agent may not use."""
+    if schema.hidden_pages(page.get_descendants()).exists():
+        msg = f"“{page.title}” has child pages of a type the assistant may not use, so it can't be {doing} here."
+        raise ToolError(msg)
 
 
 def _page(context, page_id):
@@ -225,7 +232,7 @@ class CreatePage(WriteTool):
 
     def build(self, context, arguments):
         model = schema.find_model(arguments["page_type"])
-        if model is None or not schema.is_page_model(model) or model not in get_page_models():
+        if model is None or not schema.is_page_model(model) or model not in schema.page_models():
             msg = f"No page type called {arguments['page_type']!r}."
             raise ToolError(msg)
         if not model.is_creatable:
@@ -501,6 +508,8 @@ class UnpublishPage(WriteTool):
             msg = f"You may not unpublish “{page.title}”."
             raise ToolError(msg)
         _check_lock(context, page)
+        if arguments.get("include_descendants"):
+            refuse_hidden_below(page, "unpublished with its child pages")
         return page
 
     def prepare(self, context, **arguments):
@@ -619,6 +628,8 @@ class CopyPage(WriteTool):
         page = _page(context, arguments["page_id"])
         target = _page(context, arguments.get("new_parent_id") or page.get_parent().pk)
         recursive = bool(arguments.get("include_children"))
+        if recursive:
+            refuse_hidden_below(page, "copied with its child pages")
         perms = page.permissions_for_user(context.user)
         if not perms.can_copy_to(target, recursive):
             msg = f"You may not copy “{page.title}” under “{target.title}”."

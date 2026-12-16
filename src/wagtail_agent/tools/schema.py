@@ -8,6 +8,7 @@ rich-text features spelled out.
 import datetime
 import decimal
 
+from django.contrib.contenttypes.models import ContentType
 from django.db import models
 from wagtail.admin.panels import get_edit_handler
 from wagtail.blocks import StreamValue
@@ -20,6 +21,8 @@ from wagtail.rich_text import RichText
 from wagtail.rich_text import features as feature_registry
 from wagtail.snippets.models import get_snippet_models
 
+from .. import conf
+
 MAX_BLOCK_DEPTH = 8
 
 
@@ -27,10 +30,61 @@ def label(model):
     return model._meta.label  # noqa: SLF001
 
 
+# --- the models the project lets the agent use -------------------------------------------
+
+
+def _labels(key):
+    return {str(name).lower() for name in conf.get(key) or ()}
+
+
+def is_allowed(model):
+    """Whether the project lets the agent use this page or snippet type (INCLUDE_MODELS, EXCLUDE_MODELS)."""
+    name = label(model).lower()
+    include = _labels("INCLUDE_MODELS")
+    return (not include or name in include) and name not in _labels("EXCLUDE_MODELS")
+
+
+def page_models():
+    return [m for m in get_page_models() if is_allowed(m)]
+
+
+def snippet_models():
+    return [m for m in get_snippet_models() if is_allowed(m)]
+
+
+def _hidden_page_types():
+    hidden = [m for m in get_page_models() if not is_allowed(m)]
+    return list(ContentType.objects.get_for_models(*hidden, for_concrete_models=False).values()) if hidden else []
+
+
+def allowed_pages(queryset):
+    """``queryset`` without the pages whose type the project keeps from the agent."""
+    hidden = _hidden_page_types()
+    return queryset.exclude(content_type__in=hidden) if hidden else queryset
+
+
+def hidden_pages(queryset):
+    """The pages of ``queryset`` whose type the project keeps from the agent."""
+    hidden = _hidden_page_types()
+    return queryset.filter(content_type__in=hidden) if hidden else queryset.none()
+
+
+def model_instructions(model):
+    """The project's instructions for this page or snippet type (MODEL_INSTRUCTIONS), or ""."""
+    wanted = label(model).lower()
+    for name, text in (conf.get("MODEL_INSTRUCTIONS") or {}).items():
+        if str(name).lower() == wanted:
+            return str(text or "")
+    return ""
+
+
 def find_model(value):
-    """The page or snippet model called ``value`` ("app.Model", case-insensitive), or None."""
+    """The page or snippet model called ``value`` ("app.Model", case-insensitive), or None.
+
+    Types the project keeps from the agent are not found.
+    """
     wanted = (value or "").lower()
-    for model in [*get_page_models(), *get_snippet_models()]:
+    for model in [*page_models(), *snippet_models()]:
         if label(model).lower() == wanted:
             return model
     return None
@@ -90,10 +144,15 @@ def describe_model(model):
         info["child_items"] = children
     if is_page_model(model):
         info["can_be_created"] = bool(model.is_creatable)
-        info["allowed_parent_types"] = [label(m) for m in model.allowed_parent_page_models() if m is not Page]
-        info["allowed_child_types"] = [label(m) for m in model.allowed_subpage_models()]
+        info["allowed_parent_types"] = [
+            label(m) for m in model.allowed_parent_page_models() if m is not Page and is_allowed(m)
+        ]
+        info["allowed_child_types"] = [label(m) for m in model.allowed_subpage_models() if is_allowed(m)]
         if model.max_count is not None:
             info["max_count"] = model.max_count
+    instructions = model_instructions(model)
+    if instructions:
+        info["instructions"] = instructions
     return info
 
 

@@ -249,7 +249,7 @@ class BulkPages(BulkTool):
         return PagePermissionPolicy().user_has_any_permission(context.user, ["change", "publish", "bulk_delete"])
 
     def queryset(self, context, arguments):
-        pages = PagePermissionPolicy().explorable_instances(context.user).exclude(depth__lte=1)
+        pages = schema.allowed_pages(PagePermissionPolicy().explorable_instances(context.user).exclude(depth__lte=1))
         pages = pages.exclude(pk__in=Site.objects.values_list("root_page_id", flat=True))
         f = arguments.get("filter") or {}
         if f.get("page_type"):
@@ -342,7 +342,7 @@ class BulkPages(BulkTool):
             if not perms.can_unpublish():
                 return _("you may not unpublish it")
         elif action == "move":
-            target = Page.objects.filter(pk=arguments.get("new_parent_id")).first()
+            target = schema.allowed_pages(Page.objects.all()).filter(pk=arguments.get("new_parent_id")).first()
             if target is None:
                 raise ToolError("move needs new_parent_id.")
             if not perms.can_move_to(target) or not page.can_move_to(target):
@@ -352,6 +352,8 @@ class BulkPages(BulkTool):
                 return _("you may not delete it")
             if site_below(page) is not None:
                 return _("a site's home page is under it")
+            if schema.hidden_pages(page.get_descendants()).exists():
+                return _("has child pages the assistant may not use")
         else:
             if not perms.can_edit():
                 return _("you may not edit it")

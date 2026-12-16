@@ -236,7 +236,12 @@ class TranslateSnippet(WriteTool):
         if not installed():
             return False
         _service_, conf = _service()
-        return any(ModelPermissionPolicy(m).user_has_permission(context.user, "change") for m in conf.snippet_models())
+        from . import schema  # noqa: PLC0415
+
+        return any(
+            schema.is_allowed(m) and ModelPermissionPolicy(m).user_has_permission(context.user, "change")
+            for m in conf.snippet_models()
+        )
 
     def check(self, context, arguments):
         service, conf = _service()

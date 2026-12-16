@@ -49,6 +49,12 @@ DEFAULTS = {
     "UPLOAD_COLLECTION": "AI uploads",
     # Most users one card may create.
     "MAX_USERS_PER_CARD": 20,
+    # Page and snippet types the agent may use, as "app.Model" labels; empty for all of them.
+    "INCLUDE_MODELS": [],
+    # Page and snippet types the agent may never see or change, even if included.
+    "EXCLUDE_MODELS": [],
+    # Instructions for one page or snippet type, shown with its fields: {"news.NewsPage": "..."}.
+    "MODEL_INSTRUCTIONS": {},
 }
 
 

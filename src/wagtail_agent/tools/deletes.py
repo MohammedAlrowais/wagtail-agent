@@ -145,6 +145,7 @@ class DeletePage(WriteTool):
     def check(self, context, arguments):
         from .pages import _check_lock  # noqa: PLC0415
         from .pages import _page  # noqa: PLC0415
+        from .pages import refuse_hidden_below  # noqa: PLC0415
 
         page = _page(context, arguments["page_id"])
         if page.depth <= 1 or Site.objects.filter(root_page=page).exists():
@@ -161,6 +162,7 @@ class DeletePage(WriteTool):
             msg = f"You may not delete “{page.title}” (or one of its child pages)."
             raise ToolError(msg)
         _check_lock(context, page)
+        refuse_hidden_below(page, "deleted")
         ids = [page.pk, *page.get_descendants().values_list("pk", flat=True)]
         if len(ids) > MAX_DELETE:
             msg = f"“{page.title}” has {len(ids) - 1} child pages; at most {MAX_DELETE} pages can be deleted per card."
