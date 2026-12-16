@@ -538,6 +538,23 @@ def test_create_and_edit_groups(superuser, news_index, context_for):
     assert group.permissions.filter(codename="change_category").exists()
 
 
+def test_group_names_are_trimmed_and_not_blank(superuser, context_for):
+    context = context_for(superuser)
+    tools = all_tools()
+    with pytest.raises(ToolError, match="can't be blank"):
+        tools["create_group"].prepare(context, name="   ")
+    _prepared, result = run(context, "create_group", name=" Culture ")
+    culture = Group.objects.get(pk=result["object_id"])
+    assert culture.name == "Culture"
+    with pytest.raises(ToolError, match="already exists"):
+        tools["create_group"].prepare(context, name="culture ")
+    other = Group.objects.create(name="Other")
+    with pytest.raises(ToolError, match="already exists"):
+        tools["edit_group"].prepare(context, group_id=other.pk, name=" Culture ")
+    with pytest.raises(ToolError, match="can't be blank"):
+        tools["edit_group"].prepare(context, group_id=other.pk, name=" ")
+
+
 def test_cards_without_edit_url_can_be_confirmed(superuser, context_for):
     context = context_for(superuser)
     proposal = card(context, {"name": "create_group", "arguments": {"name": "Culture"}})

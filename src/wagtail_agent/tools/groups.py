@@ -288,6 +288,15 @@ class ListPermissions(Tool):
         return _("%(count)s permissions") % {"count": len(result["model_permissions"])}
 
 
+def _name(value):
+    """A group name trimmed like the admin's group form does; it can't be blank."""
+    name = value.strip()
+    if not name:
+        msg = "The group name can't be blank."
+        raise ToolError(msg)
+    return name
+
+
 class CreateGroup(WriteTool):
     name = "create_group"
     label = gettext_lazy("Create group")
@@ -307,23 +316,24 @@ class CreateGroup(WriteTool):
         return group_policy().user_has_permission(context.user, "add")
 
     def check(self, context, arguments):
-        if Group.objects.filter(name__iexact=arguments["name"]).exists():
-            msg = f"A group called “{arguments['name']}” already exists."
+        name = _name(arguments["name"])
+        if Group.objects.filter(name__iexact=name).exists():
+            msg = f"A group called “{name}” already exists."
             raise ToolError(msg)
         grants = parse_grants(arguments, "arguments")
         if arguments.get("admin_access", True):
             grants.add(("model", ADMIN_ACCESS))
         check_can_grant(context.user, grants, "create groups")
-        return grants
+        return name, grants
 
     def prepare(self, context, **arguments):
-        grants = self.check(context, arguments)
-        rows = [{"label": _("Name"), "value": arguments["name"], "assumed": False}, *diff_rows(grants, set())]
-        return Prepared(title=_("Create group “%(name)s”") % {"name": arguments["name"]}, rows=rows)
+        name, grants = self.check(context, arguments)
+        rows = [{"label": _("Name"), "value": name, "assumed": False}, *diff_rows(grants, set())]
+        return Prepared(title=_("Create group “%(name)s”") % {"name": name}, rows=rows)
 
     def apply(self, context, arguments, state):
-        grants = self.check(context, arguments)
-        group = Group.objects.create(name=arguments["name"])
+        name, grants = self.check(context, arguments)
+        group = Group.objects.create(name=name)
         apply_grants(group, grants, set())
         log(instance=group, action="wagtail.create", user=context.user)
         return {
@@ -371,7 +381,7 @@ class EditGroup(WriteTool):
             msg = "You can't remove permissions from a group you belong to; ask another administrator."
             raise ToolError(msg)
         check_can_grant(context.user, add, "give a group permissions")
-        name = arguments.get("name")
+        name = _name(arguments["name"]) if "name" in arguments else None
         if name and Group.objects.filter(name__iexact=name).exclude(pk=group.pk).exists():
             msg = f"A group called “{name}” already exists."
             raise ToolError(msg)
