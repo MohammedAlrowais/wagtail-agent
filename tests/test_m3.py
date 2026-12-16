@@ -179,6 +179,34 @@ def test_using_an_upload_without_saving_it_fails_on_confirm(superuser, news, con
     assert "create_image" in proposal.result["error"]
 
 
+def test_a_failed_card_leaves_no_copied_files(superuser, news, context_for):
+    context = context_for(superuser)
+    image_upload = uploads.save_upload(superuser, png("orphan.png"))
+    document_upload = uploads.save_upload(superuser, SimpleUploadedFile("orphan.pdf", b"%PDF-1.4"))
+    proposal = card(
+        context,
+        {"name": "create_image", "arguments": {"upload": f"upload:{image_upload.pk}", "title": "Fair"}},
+        {"name": "create_document", "arguments": {"upload": f"upload:{document_upload.pk}", "title": "Plan"}},
+        {"name": "edit_page", "arguments": {"page_id": news[0].pk, "fields": {"intro": "Changed"}}},
+    )
+    news[0].save_revision()  # someone else edits the page: the last action fails as stale
+    stored = []
+    real_save = get_image_model().save
+
+    def save(obj, *args, **kwargs):
+        real_save(obj, *args, **kwargs)
+        stored.append(obj.file.name)
+
+    with mock.patch.object(get_image_model(), "save", save):
+        proposal = proposals.apply(context, proposal.pk)
+    assert proposal.status == "failed"
+    assert not get_image_model().objects.exists() and not get_document_model().objects.exists()
+    storage = image_upload.file.storage
+    assert stored and not storage.exists(stored[0])
+    assert not [n for n in storage.listdir("documents")[1] if n.startswith("orphan")]
+    assert storage.exists(image_upload.file.name)  # the uploads themselves are kept
+
+
 def test_media_permissions(editor, superuser, context_for):
     upload = uploads.save_upload(editor, png())
     assert "create_image" not in {n for n, t in all_tools().items() if t.is_available(context_for(editor))}

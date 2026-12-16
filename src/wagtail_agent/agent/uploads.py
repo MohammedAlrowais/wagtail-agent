@@ -2,6 +2,7 @@
 
 import base64
 import io
+import logging
 import re
 from pathlib import Path
 
@@ -14,8 +15,11 @@ from .. import conf
 from ..models import AgentUpload
 from ..tools.base import ToolError
 
+logger = logging.getLogger(__name__)
+
 UPLOAD_REF = re.compile(r"^upload:(\d+)$")
 APPLYING = "__applying__"
+WRITTEN = "__written__"
 MODEL_IMAGE_SIZE = 1024
 
 
@@ -160,6 +164,20 @@ def copy_file(upload):
     """The upload's bytes, ready to be saved as a new image or document file."""
     with upload.file.open("rb") as handle:
         return ContentFile(handle.read(), name=upload.name)
+
+
+def written(context, field_file):
+    """Remember a file stored while a card is applied: storage is not rolled back with the database."""
+    context.batch.setdefault(WRITTEN, []).append((field_file.storage, field_file.name))
+
+
+def delete_written(context):
+    """Delete the files a rolled-back card stored; nothing points to them any more."""
+    for storage, name in context.batch.get(WRITTEN, []):
+        try:
+            storage.delete(name)
+        except Exception:  # noqa: BLE001 - a file left behind is not worth failing for
+            logger.warning("wagtail-agent: could not delete %s after a rolled-back card", name)
 
 
 def upload_collection():

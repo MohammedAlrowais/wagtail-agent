@@ -114,6 +114,8 @@ def apply(context, proposal_id, prompt=""):
         except Exception:
             logger.exception("wagtail-agent: applying proposal %s failed", proposal.pk)
             error = _("Something went wrong while saving. Nothing was changed.")
+        if error:
+            uploads.delete_written(context)
         context.batch = {}
         proposal.status = Proposal.Status.FAILED if error else Proposal.Status.CONFIRMED
         proposal.result = {"error": error} if error else {"results": results}

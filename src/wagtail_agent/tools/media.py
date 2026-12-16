@@ -103,6 +103,7 @@ class _CreateMedia(WriteTool):
             obj._set_document_file_metadata()  # noqa: SLF001
         obj.full_clean(exclude=["file"])
         obj.save()
+        uploads.written(context, obj.file)
         if tags:
             obj.tags.set(tags)
         log(instance=obj, action="wagtail.create", user=context.user)
