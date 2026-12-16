@@ -19,6 +19,7 @@ from wagtail.images import get_image_model
 from wagtail.log_actions import log
 from wagtail.models import Collection
 from wagtail.models import DraftStateMixin
+from wagtail.models import LockableMixin
 from wagtail.models import Page
 from wagtail.models import Site
 from wagtail.permission_policies import ModelPermissionPolicy
@@ -372,6 +373,9 @@ class BulkSnippets(BulkTool):
     def skip_reason(self, context, obj, arguments):
         policy = ModelPermissionPolicy(type(obj))
         action = arguments["action"]
+        lock = obj.get_lock() if isinstance(obj, LockableMixin) else None
+        if lock and lock.for_user(context.user):
+            return _("locked")
         if action == "publish":
             if not isinstance(obj, DraftStateMixin):
                 return _("has no drafts")

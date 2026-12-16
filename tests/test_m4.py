@@ -197,6 +197,25 @@ def test_bulk_snippets_publish(superuser, context_for):
     assert Person.objects.filter(live=True).count() == 2
 
 
+def test_bulk_snippets_skip_snippets_locked_by_someone_else(superuser, django_user_model, context_for):
+    manager = django_user_model.objects.create_user("pm", "pm@example.com", "pw")
+    manager.user_permissions.add(*Permission.objects.filter(codename__in=["change_person", "publish_person"]))
+    manager = django_user_model.objects.get(pk=manager.pk)
+    locked, free = Person(name="Locked", live=False), Person(name="Free", live=False)
+    for person in (locked, free):
+        person.save()
+        person.save_revision(user=superuser)
+    locked.locked, locked.locked_by, locked.locked_at = True, superuser, datetime.datetime.now(tz=datetime.UTC)
+    locked.save()
+    prepared, _result = run(
+        context_for(manager), "bulk_snippets", model="testapp.Person", action="publish", ids=[locked.pk, free.pk]
+    )
+    assert "Locked (locked)" in str(prepared.rows)
+    locked.refresh_from_db()
+    free.refresh_from_db()
+    assert free.live and not locked.live
+
+
 # --- autotranslate -------------------------------------------------------------------------------
 
 
