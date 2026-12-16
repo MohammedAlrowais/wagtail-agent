@@ -98,6 +98,17 @@ def test_names_with_a_long_extension_are_kept(client, editor, home):
     assert upload.file.read() == b"data"
 
 
+def test_downloads_keep_their_file_name(client, editor, home):
+    client.force_login(editor)
+    upload = uploads.save_upload(editor, SimpleUploadedFile("Annual report “2026”.pdf", b"%PDF-1.4"))
+    response = client.get(reverse("wagtail_agent_upload_file", args=[upload.pk]))
+    assert response["Content-Disposition"].startswith("attachment;")
+    assert "filename*=utf-8''Annual%20report%20%E2%80%9C2026%E2%80%9D.pdf" in response["Content-Disposition"]
+    image = uploads.save_upload(editor, png())
+    response = client.get(reverse("wagtail_agent_upload_file", args=[image.pk]))
+    assert response["Content-Disposition"] == 'inline; filename="photo.png"'
+
+
 def test_document_types_follow_wagtaildocs_extensions(editor, settings):
     settings.WAGTAILDOCS_EXTENSIONS = ["pdf"]
     with pytest.raises(Exception, match="allowed file types"):

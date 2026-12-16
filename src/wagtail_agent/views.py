@@ -270,11 +270,10 @@ def upload_file(request, upload_id):
     """An uploaded file, to its owner only (thumbnails in the chat and on cards)."""
     _require_use(request)
     item = get_object_or_404(AgentUpload, pk=upload_id, user=request.user)
-    response = FileResponse(item.file.open("rb"), filename=item.name)
+    download = item.kind != AgentUpload.Kind.IMAGE or item.name.lower().endswith(".svg")
+    response = FileResponse(item.file.open("rb"), as_attachment=download, filename=item.name)
     response["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
     response["X-Content-Type-Options"] = "nosniff"
-    if item.kind != AgentUpload.Kind.IMAGE or item.name.lower().endswith(".svg"):
-        response["Content-Disposition"] = f'attachment; filename="{item.pk}"'
     return response
 
 
