@@ -242,6 +242,13 @@ def test_confirm_markers_are_found_however_written(superuser, news_index, contex
         )
 
 
+def test_move_refuses_a_slug_already_used_under_the_new_parent(superuser, home, news, news_index, context_for):
+    archive = home.add_child(instance=NewsIndexPage(title="Archive", slug="archive"))
+    archive.add_child(instance=NewsPage(title="Old", slug=news[0].slug, date="2020-01-01", intro="x"))
+    with pytest.raises(ToolError, match="already in use"):
+        all_tools()["move_page"].prepare(context_for(superuser), page_id=news[0].pk, new_parent_id=archive.pk)
+
+
 def test_copy_refuses_an_invalid_slug(superuser, news, context_for):
     with pytest.raises(ToolError, match="new_slug 'Bad Slug!/x'"):
         all_tools()["copy_page"].prepare(

@@ -548,6 +548,12 @@ class MovePage(WriteTool):
         if not page.can_move_to(target):
             msg = f"A {schema.label(page.specific_class)} can't go under “{target.title}”."
             raise ToolError(msg)
+        if not Page._slug_is_available(page.slug, target, page=page):  # noqa: SLF001 - as the admin's move view
+            msg = (
+                f"The slug {page.slug!r} is already in use under “{target.title}”. The page needs a unique "
+                "slug there before it can be moved."
+            )
+            raise ToolError(msg)
         return page, target
 
     def prepare(self, context, **arguments):
