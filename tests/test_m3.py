@@ -80,6 +80,12 @@ def test_uploads_are_checked_and_kept(client, editor, home):
     assert client.get(reverse("wagtail_agent_upload_file", args=[image.pk])).status_code == 404
 
 
+def test_long_names_keep_their_extension(editor):
+    upload = uploads.save_upload(editor, png("x" * 250 + ".png"))
+    assert (upload.kind, upload.width, len(upload.name)) == ("image", 64, 200)
+    assert upload.name.endswith("x.png")
+
+
 def test_document_types_follow_wagtaildocs_extensions(editor, settings):
     settings.WAGTAILDOCS_EXTENSIONS = ["pdf"]
     with pytest.raises(Exception, match="allowed file types"):

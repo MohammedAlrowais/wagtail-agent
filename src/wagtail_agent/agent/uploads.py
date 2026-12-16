@@ -21,6 +21,7 @@ UPLOAD_REF = re.compile(r"^upload:(\d+)$")
 APPLYING = "__applying__"
 WRITTEN = "__written__"
 MODEL_IMAGE_SIZE = 1024
+MAX_NAME = 200
 
 
 def image_extensions():
@@ -38,8 +39,12 @@ def document_extensions():
 
 def save_upload(user, uploaded):
     """Check ``uploaded`` (an UploadedFile) and keep it. Raises ValidationError with a readable message."""
-    name = Path(uploaded.name or "file").name[:200]
-    extension = Path(name).suffix.lower().lstrip(".")
+    name = Path(uploaded.name or "file").name
+    suffix = Path(name).suffix
+    if len(name) > MAX_NAME:
+        # Shorten the name, not its extension: the extension says what the file is.
+        name = name[: max(MAX_NAME - len(suffix), 1)] + suffix
+    extension = suffix.lower().lstrip(".")
     limit = int(conf.get("MAX_UPLOAD_SIZE"))
     if uploaded.size > limit:
         raise ValidationError(
