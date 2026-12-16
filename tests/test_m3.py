@@ -196,6 +196,28 @@ def test_the_uploads_collection_needs_add_permission_even_when_created_now(edito
         all_tools()["create_image"].prepare(context_for(editor), upload=f"upload:{upload.pk}", title="x")
 
 
+def test_a_saved_upload_is_used_only_while_the_user_may_choose_it(editor, context_for):
+    root = Collection.get_first_root_node()
+    public = root.add_child(name="Public")
+    group = editor.groups.get()
+    group.permissions.add(Permission.objects.get(codename="add_person"))
+    for codename in ("add_image", "choose_image"):
+        GroupCollectionPermission.objects.create(
+            group=group, collection=public, permission=Permission.objects.get(codename=codename)
+        )
+    context = context_for(editor)
+    upload = uploads.save_upload(editor, png())
+    _prepared, result = run(context, "create_image", upload=f"upload:{upload.pk}", title="x", collection_id=public.pk)
+    image = get_image_model().objects.get(pk=result["object_id"])
+    image.collection = root.add_child(name="Secret")  # moved by an administrator
+    image.save()
+    context.batch = {}
+    with pytest.raises(ToolError, match="may no longer use"):
+        all_tools()["create_snippet"].prepare(
+            context, model="testapp.Person", fields={"name": "S", "photo": f"upload:{upload.pk}"}
+        )
+
+
 def test_documents_and_edits(superuser, context_for):
     context = context_for(superuser)
     upload = uploads.save_upload(superuser, SimpleUploadedFile("report.pdf", b"%PDF-1.4 report"))

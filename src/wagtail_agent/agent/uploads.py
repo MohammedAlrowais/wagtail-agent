@@ -127,6 +127,13 @@ def resolve(context, upload_pk, model):
     if upload.object_id:
         found = model._default_manager.filter(pk=upload.object_id).first()  # noqa: SLF001
         if found is not None:
+            from ..tools.read import _media_policy  # noqa: PLC0415
+
+            # The saved object may have moved since; use it only if the user may still choose it.
+            usable = _media_policy(kind).instances_user_has_any_permission_for(context.user, ["choose"])
+            if not usable.filter(pk=found.pk).exists():
+                msg = f"{key} was saved as {kind} id {found.pk}, which you may no longer use."
+                raise ToolError(msg)
             return found
     if context.batch.get(APPLYING):
         msg = f"{key} isn't saved as an {kind} yet: add create_{kind} for it to the same card, before its use."
