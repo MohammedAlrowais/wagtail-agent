@@ -85,6 +85,11 @@ class _RedirectTool(WriteTool):
         model = redirect_model()
         if "old_path" in arguments:
             redirect.old_path = model.normalise_path(arguments["old_path"])
+        if arguments.get("all_sites"):
+            if "site_id" in arguments:
+                msg = "Give either site_id or all_sites, not both."
+                raise ToolError(msg)
+            redirect.site = None
         if "site_id" in arguments:
             redirect.site = Site.objects.filter(pk=arguments["site_id"]).first()
             if redirect.site is None:
@@ -163,7 +168,11 @@ class EditRedirect(_RedirectTool):
     description = "Prepare changes to a redirect (see search_redirects for ids)."
     input_schema = {
         "type": "object",
-        "properties": {"id": {"type": "integer"}, **REDIRECT_PROPERTIES},
+        "properties": {
+            "id": {"type": "integer"},
+            **REDIRECT_PROPERTIES,
+            "all_sites": {"type": "boolean", "description": "true to make the redirect work on all sites."},
+        },
         "required": ["id"],
         "additionalProperties": False,
     }

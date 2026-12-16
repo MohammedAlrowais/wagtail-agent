@@ -19,6 +19,7 @@ from wagtail.models import Collection
 from wagtail.models import GroupApprovalTask
 from wagtail.models import GroupCollectionPermission
 from wagtail.models import GroupPagePermission
+from wagtail.models import Site
 
 from tests.testapp.models import Category
 from tests.testapp.models import NewsPage
@@ -609,6 +610,16 @@ def test_redirects_are_checked_like_the_admin_form(superuser, home, context_for)
         tool.prepare(context, old_path="/long", to_url="https://example.com/" + "a" * 400)
     with pytest.raises(ToolError, match="old_path: Ensure this value has at most 255 characters"):
         tool.prepare(context, old_path="/" + "a" * 400, to_url="https://example.com")
+
+
+def test_a_site_redirect_can_be_made_to_work_on_all_sites(superuser, home, context_for):
+    context = context_for(superuser)
+    run(context, "create_redirect", old_path="/x", site_id=Site.objects.get().pk, to_url="https://example.com")
+    redirect = Redirect.objects.get()
+    prepared, _result = run(context, "edit_redirect", id=redirect.pk, all_sites=True)
+    redirect.refresh_from_db()
+    assert redirect.site is None
+    assert {"label": "Site", "value": "All sites", "assumed": False} in prepared.rows
 
 
 def test_a_failed_invitation_is_told_in_the_chat(
