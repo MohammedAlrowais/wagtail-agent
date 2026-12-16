@@ -1,11 +1,13 @@
 """Cards: changes the agent prepared, waiting for the user to confirm or cancel them."""
 
 import html
+import json
 import logging
 import re
 
 from django.core.exceptions import PermissionDenied
 from django.core.exceptions import ValidationError
+from django.core.serializers.json import DjangoJSONEncoder
 from django.db import transaction
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -98,7 +100,9 @@ def apply(context, proposal_id, prompt=""):
                     tool = tools.get(action["tool"])
                     if tool is None or not tool.is_available(context):
                         raise ToolError(_("You may no longer do this: %(title)s") % {"title": action["title"]})
-                    results.append(tool.apply(context, action["arguments"], action.get("state") or {}))
+                    result = tool.apply(context, action["arguments"], action.get("state") or {})
+                    # Stored as JSON: ids may be UUIDs, a custom tool may return dates or decimals.
+                    results.append(json.loads(json.dumps(result, cls=DjangoJSONEncoder)))
         except ToolError as exc:
             error = str(exc)
         except (ValidationError, PermissionDenied) as exc:
@@ -108,9 +112,7 @@ def apply(context, proposal_id, prompt=""):
             error = _("Something went wrong while saving. Nothing was changed.")
         context.batch = {}
         proposal.status = Proposal.Status.FAILED if error else Proposal.Status.CONFIRMED
-        proposal.result = (
-            {"error": error} if error else {"results": [{**r, "summary": str(r["summary"])} for r in results]}
-        )
+        proposal.result = {"error": error} if error else {"results": results}
         proposal.decided_at = timezone.now()
         proposal.save(update_fields=["status", "result", "decided_at"])
 
@@ -194,8 +196,6 @@ def describe_pending(conversation):
 
 
 def _compact(arguments):
-    import json  # noqa: PLC0415
-
     text = json.dumps(arguments, ensure_ascii=False)
     return text if len(text) < 3000 else text[:3000] + "…"
 

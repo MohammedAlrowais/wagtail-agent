@@ -1,11 +1,14 @@
 import datetime
 import json
+import uuid
 
 import pytest
 from django.contrib.auth.models import Permission
 from django.core.files.base import ContentFile
 from django.urls import reverse
 from django.utils import timezone
+from wagtail import hooks
+from wagtail.contrib.redirects.models import Redirect
 from wagtail.documents import get_document_model
 from wagtail.models import Collection
 from wagtail.models import GroupPagePermission
@@ -22,7 +25,9 @@ from wagtail_agent.models import AuditEntry
 from wagtail_agent.models import Message
 from wagtail_agent.models import Proposal
 from wagtail_agent.providers import scripted
+from wagtail_agent.tools import Prepared
 from wagtail_agent.tools import ToolError
+from wagtail_agent.tools import WriteTool
 from wagtail_agent.tools import all_tools
 
 NEWS = {
@@ -506,6 +511,31 @@ def test_cancel_after_a_confirm_keeps_the_card_confirmed(superuser, news, contex
     assert proposals.cancel(context, stale).status == "confirmed"
     assert Proposal.objects.get().status == "confirmed"
     assert not Message.objects.filter(role="event", content__contains="cancelled").exists()
+
+
+def test_results_that_json_cannot_store_as_is_are_kept(superuser, home, context_for):
+    made = uuid.uuid4()
+
+    class MakeThing(WriteTool):
+        name = "make_thing"
+        input_schema = {"type": "object", "properties": {}, "additionalProperties": False}
+
+        def prepare(self, context, **arguments):
+            return Prepared(title="Make a thing")
+
+        def apply(self, context, arguments, state):
+            Redirect.objects.create(old_path="/made")
+            return {"summary": "Made it", "object_id": made, "on": datetime.date(2026, 12, 1)}
+
+    with hooks.register_temporarily("register_agent_tools", lambda: [MakeThing()]):
+        context = context_for(superuser)
+        turn(context, "Make it", {"name": "make_thing", "arguments": {}})
+        card = proposals.apply(context, Proposal.objects.get().pk)
+    assert card.status == "confirmed", card.result
+    assert card.result["results"][0]["object_id"] == str(made)
+    assert Redirect.objects.filter(old_path="/made").exists()
+    assert AuditEntry.objects.get(kind="write").summary == "Made it"
+    assert f"id {made}" in Message.objects.filter(role="event").last().content
 
 
 def test_ask_user_ends_the_turn(superuser, context_for):
