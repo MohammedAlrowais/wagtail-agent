@@ -427,3 +427,23 @@ def test_translate_snippet_needs_add_and_publish_permission(django_user_model, h
 def test_translate_needs_publish_permission(editor, news, context_for):
     Locale.objects.create(language_code="ar")
     assert "translate_page" not in {n for n, t in all_tools().items() if t.is_available(context_for(editor))}
+
+
+def _arabic_tree(home, news_index):
+    arabic = Locale.objects.create(language_code="ar")
+    home.copy_for_translation(arabic, alias=True)
+    news_index.copy_for_translation(arabic, alias=True)
+    return arabic
+
+
+def test_the_translation_cap_covers_all_translations_of_a_card(
+    superuser, home, news_index, news, context_for, monkeypatch
+):
+    from wagtail_agent.agent import proposals
+
+    _arabic_tree(home, news_index)
+    monkeypatch.setattr(proposals, "MAX_TRANSLATIONS", 1)
+    context = context_for(superuser)
+    calls = [{"id": f"t{p.pk}", "name": "translate_page", "arguments": {"page_id": p.pk}} for p in news[:2]]
+    assert card(context, *calls) is None  # 2 translations in all: no card
+    assert context.conversation.messages.filter(role="tool", content__contains="at most 1 can run").count() == 2

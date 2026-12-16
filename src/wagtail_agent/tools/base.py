@@ -132,6 +132,8 @@ class Prepared:
     confirm_count: int = 0
     # What a delete removes, as "app.model:pk" keys, so one card can't delete the same item twice.
     deletes: list = field(default_factory=list)
+    # How many machine translations confirming runs; one card runs at most ``translate.MAX_TRANSLATIONS``.
+    translations: int = 0
 
 
 class WriteTool(Tool):

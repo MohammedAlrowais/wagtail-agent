@@ -21,6 +21,7 @@ from ..tools import ToolError
 from ..tools import all_tools
 from ..tools.content import CONFIRM_RE
 from ..tools.deletes import MAX_DELETE
+from ..tools.translate import MAX_TRANSLATIONS
 from . import uploads
 
 logger = logging.getLogger(__name__)
@@ -66,8 +67,8 @@ def create(context, message, prepared_calls):
     )
 
 
-def delete_problem(prepared):
-    """Why the deletes of one answer can't go on one card together, or ""."""
+def card_problem(prepared):
+    """Why the changes of one answer can't go on one card together (deletes, translations), or ""."""
     seen = set()
     for p in prepared:
         if seen.intersection(p.deletes):
@@ -81,6 +82,12 @@ def delete_problem(prepared):
         return (
             f"Not proposed: together these changes delete {total} items, and at most {MAX_DELETE} can be deleted "
             "per card. Tell the user, and propose a part of them."
+        )
+    translations = sum(p.translations for p in prepared)
+    if translations > MAX_TRANSLATIONS:
+        return (
+            f"Not proposed: together these changes make {translations} translations, and at most "
+            f"{MAX_TRANSLATIONS} can run per card. Tell the user, and propose a part of them."
         )
     return ""
 

@@ -171,6 +171,7 @@ class TranslatePage(WriteTool):
             title=_("Translate “%(title)s”") % {"title": page.title},
             rows=rows,
             warnings=[_("Each translation can take up to a minute; the answer appears when they are done.")],
+            translations=len(targets),
         )
 
     def apply(self, context, arguments, state):
@@ -240,7 +241,7 @@ class TranslateSnippet(WriteTool):
     def prepare(self, context, **arguments):
         obj, targets, _publish = self.check(context, arguments)
         rows = [{"label": _("Snippet"), "value": str(obj), "assumed": False}, *_rows(obj, targets)]
-        return Prepared(title=_("Translate “%(title)s”") % {"title": obj}, rows=rows)
+        return Prepared(title=_("Translate “%(title)s”") % {"title": obj}, rows=rows, translations=len(targets))
 
     def apply(self, context, arguments, state):
         service, _conf = _service()
