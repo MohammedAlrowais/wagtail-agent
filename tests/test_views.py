@@ -225,3 +225,16 @@ def test_the_saved_key_only_goes_to_the_saved_address(client, superuser, home, s
         ("https://api.openai.com/v1/models", "Bearer sk-SAVED"),
         ("https://other.example/v1/models", "Bearer sk-typed"),
     ]
+
+
+def test_a_locked_key_is_never_shown_after_a_test(client, superuser, home, settings, monkeypatch, script):
+    from wagtail_agent.models import AgentSettings
+
+    settings.WAGTAIL_AGENT = {"PROVIDER": "scripted"}
+    monkeypatch.setenv("WAGTAIL_AGENT_API_KEY", "sk-ENV-KEY-7777")
+    AgentSettings.objects.update_or_create(pk=1, defaults={"api_key": "sk-ADMIN-ROW-KEY-5555", "enabled": True})
+    script[:] = [{"text": "OK"}]
+    client.force_login(superuser)
+    response = client.post(reverse("wagtail_agent_settings"), {"test": "1", "enabled": "on", "api_key": ""})
+    assert response.context["test"]["ok"] is True
+    assert "ADMIN-ROW-KEY" not in response.content.decode()

@@ -470,8 +470,10 @@ def agent_settings(request):
                     test["error"] = refused
                 else:
                     test = check_connection(config)
-                # Keep what was typed so "Save" doesn't need the key pasted again.
-                form.fields["api_key"].widget.render_value = True
+                # Keep what was typed so "Save" doesn't need the key pasted again. A locked field
+                # shows the saved value instead of the typed one: never render it.
+                if "api_key" not in form.fixed:
+                    form.fields["api_key"].widget.render_value = True
             else:
                 form.save()
                 messages.success(request, _("AI agent settings saved."))
