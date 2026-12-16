@@ -205,3 +205,35 @@ def test_budget_from_the_admin_and_settings(superuser, context_for, script, sett
     assert events_of(context_for(superuser), "Hello")[0]["type"] != "error"
     settings.WAGTAIL_AGENT = {"PROVIDER": "scripted", "DAILY_TOKEN_BUDGET": 10}  # settings win
     assert conf.daily_budget() == 10
+
+
+class BrokenStream:
+    """An HTTP response that sends some lines, then loses the connection."""
+
+    def __init__(self, *lines):
+        self.lines = lines
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def __iter__(self):
+        yield from self.lines
+        raise TimeoutError("timed out")
+
+
+def test_a_connection_lost_mid_answer_keeps_the_text(superuser, context_for, settings, monkeypatch):
+    from wagtail_agent.providers.chat import ChatClient
+
+    settings.WAGTAIL_AGENT = {"PROVIDER": "custom", "API_KEY": "k", "MODEL": "m", "BASE_URL": "https://x/v1"}
+    lines = [b'data: {"choices": [{"delta": {"content": "Hello "}}]}\n']
+    monkeypatch.setattr(ChatClient, "request", lambda self, *args, **kwargs: BrokenStream(*lines))
+    context = context_for(superuser)
+    events = events_of(context, "hi")
+    assert events[0] == {"type": "text", "text": "Hello "}
+    assert events[1]["type"] == "error" and "timed out" in events[1]["message"]
+    assert events[-1] == {"type": "done"}
+    last = context.conversation.messages.last()
+    assert (last.role, last.content) == ("assistant", "Hello ")

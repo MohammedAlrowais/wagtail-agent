@@ -3,8 +3,11 @@
 Covers OpenAI, Google Gemini, Groq, OpenRouter and other compatible APIs.
 """
 
+import http.client
 import json
 import re
+
+from django.utils.translation import gettext as _
 
 from .base import BaseClient
 from .base import ProviderError
@@ -50,7 +53,7 @@ class ChatClient(BaseClient):
         response = self.request(f"{self.config['base_url']}/chat/completions", payload, self.headers)
         text, calls, finish, usage = [], {}, None, {}
         with response:
-            for data in sse_events(response):
+            for data in read_events(response):
                 if data.get("error"):
                     raise ProviderError(str(data["error"].get("message") or data["error"])[:500])
                 if data.get("usage"):
@@ -141,6 +144,15 @@ def to_chat(system, messages):
         elif role == "tool":
             out.append({"role": "tool", "tool_call_id": message["tool_call_id"], "content": message["content"]})
     return out
+
+
+def read_events(response):
+    """``sse_events``, with a connection lost or timed out part way through as a ProviderError."""
+    try:
+        yield from sse_events(response)
+    except (OSError, http.client.HTTPException) as exc:
+        msg = _("Could not reach the AI provider (%(error)s).") % {"error": exc}
+        raise ProviderError(msg) from exc
 
 
 def sse_events(response):
