@@ -301,3 +301,24 @@ def test_a_preview_result_cut_off_does_not_end_the_turn(superuser, news, context
     assert not [e for e in events if e["type"] in ("preview", "error")]
     assert [e["status"] for e in events if e["type"] == "tool"] == ["running", "done"]
     assert events[-1] == {"type": "done"}
+
+
+def test_a_failed_request_still_counts_its_tokens(superuser, context_for, settings, monkeypatch):
+    from wagtail_agent.providers import ProviderError
+    from wagtail_agent.providers import TurnResult
+    from wagtail_agent.providers.claude import ClaudeClient
+
+    def failing(self, system, messages, tools):
+        yield {"type": "text", "text": "Hello"}
+        error = ProviderError("The model sent an unreadable tool call. Try again.")
+        error.usage = TurnResult(input_tokens=700, output_tokens=30)
+        raise error
+
+    settings.WAGTAIL_AGENT = {"PROVIDER": "anthropic", "API_KEY": "k"}
+    monkeypatch.setattr(ClaudeClient, "stream", failing)
+    context = context_for(superuser)
+    events = events_of(context, "hi")
+    assert [e["type"] for e in events] == ["text", "usage", "error", "done"]
+    record = UsageRecord.objects.get()
+    assert (record.input_tokens, record.output_tokens, record.provider) == (700, 30, "anthropic")
+    assert context.conversation.messages.last().content == "Hello"

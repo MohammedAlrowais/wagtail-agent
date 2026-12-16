@@ -275,3 +275,41 @@ def test_chat_client_reads_parallel_tool_calls_without_index(monkeypatch):
         {"id": "a", "name": "get_page", "arguments": {"page_id": 1}},
         {"id": "b", "name": "get_page", "arguments": {"page_id": 2}},
     ]
+
+
+class BadJsonStream(FakeStream):
+    """Sends ``texts``, then fails like the SDK on a tool input it cannot parse."""
+
+    def __init__(self, texts, snapshot):
+        self.texts, self.snapshot = texts, snapshot
+
+    def __iter__(self):
+        for text in self.texts:
+            yield SimpleNamespace(type="text", text=text)
+        raise ValueError("Unable to parse tool parameter JSON from model.")
+
+    def _current_snapshot_or_none(self):
+        return self.snapshot
+
+
+def test_claude_asks_again_for_an_unreadable_tool_call_only_before_writing(monkeypatch):
+    usage = SimpleNamespace(input_tokens=7, output_tokens=3, cache_read_input_tokens=0, cache_creation_input_tokens=0)
+    snapshot = SimpleNamespace(content=[], stop_reason=None, model="claude-opus-5-5", usage=usage)
+    message = SimpleNamespace(
+        content=[Block(type="text", text="Hi there")], stop_reason="end_turn", model="claude-opus-5-5", usage=usage
+    )
+    client = ClaudeClient({"provider": "anthropic", "api_key": "k", "model": "claude-opus-5-5", "base_url": ""})
+    streams = [BadJsonStream([], snapshot), FakeStream(message)]
+    monkeypatch.setattr(client.client.beta.messages, "stream", lambda **kwargs: streams.pop(0))
+    events = list(client.stream("sys", [{"role": "user", "content": "hi"}], []))
+    assert [e["text"] for e in events if e["type"] == "text"] == ["Hi ", "there"]
+    assert (events[-1]["result"].input_tokens, events[-1]["result"].output_tokens) == (14, 6)  # both requests
+
+    # Text already shown: asking again would show it twice.
+    streams = [BadJsonStream(["Hello"], snapshot), FakeStream(message)]
+    events = []
+    with pytest.raises(ProviderError, match="unreadable tool call") as error:
+        events.extend(client.stream("sys", [{"role": "user", "content": "hi"}], []))
+    assert events == [{"type": "text", "text": "Hello"}]
+    assert len(streams) == 1
+    assert (error.value.usage.input_tokens, error.value.usage.output_tokens) == (7, 3)

@@ -30,6 +30,8 @@ USER_AGENT = "wagtail-agent"
 class ProviderError(Exception):
     """The model could not be reached or gave an unusable answer; shown to the user."""
 
+    usage = None  # a TurnResult with the tokens spent before it failed, if any
+
 
 class NotConfigured(ProviderError):
     """The agent is not set up: no provider, key or model."""

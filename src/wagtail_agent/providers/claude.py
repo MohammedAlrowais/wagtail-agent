@@ -75,11 +75,14 @@ class ClaudeClient(BaseClient):
 
         attempts = 0
         replaying = True
+        failed = TurnResult()  # the tokens of attempts that failed
         while True:
+            stream, wrote = None, False
             try:
                 with self._errors(), self.client.beta.messages.stream(**kwargs) as stream:
                     for event in stream:
                         if event.type == "text" and event.text:
+                            wrote = True
                             yield {"type": "text", "text": event.text}
                     message = stream.get_final_message()
                 break
@@ -93,14 +96,22 @@ class ClaudeClient(BaseClient):
                     continue
                 raise
             except ValueError as exc:
-                # A tool input the SDK could not parse at all: ask again (bounded).
+                # A tool input the SDK could not parse at all: ask again (bounded), unless
+                # text was already shown, which a new answer would repeat.
+                snapshot = getattr(stream, "_current_snapshot_or_none", lambda: None)()  # the message so far
+                if snapshot is not None:
+                    _add_tokens(failed, self._result(snapshot, model))
                 attempts += 1
-                if attempts > JSON_RETRIES:
-                    msg = _("The model sent an unreadable tool call. Try again.")
-                    raise ProviderError(msg) from exc
+                if wrote or attempts > JSON_RETRIES:
+                    error = ProviderError(_("The model sent an unreadable tool call. Try again."))
+                    error.usage = failed
+                    raise error from exc
+        result = _add_tokens(self._result(message, model), failed)
         if message.stop_reason is None:  # the connection closed part way through the answer
-            raise ProviderError(_("The AI provider ended the answer unexpectedly."))
-        yield {"type": "done", "result": self._result(message, model)}
+            error = ProviderError(_("The AI provider ended the answer unexpectedly."))
+            error.usage = result
+            raise error
+        yield {"type": "done", "result": result}
 
     def _result(self, message, model):
         text = "".join(block.text for block in message.content if block.type == "text")
@@ -135,6 +146,13 @@ class ClaudeClient(BaseClient):
 
     def _errors(self):
         return _ClaudeErrors(self.anthropic)
+
+
+def _add_tokens(result, other):
+    result.input_tokens += other.input_tokens
+    result.output_tokens += other.output_tokens
+    result.cached_tokens += other.cached_tokens
+    return result
 
 
 def _rejected_thinking(exc):

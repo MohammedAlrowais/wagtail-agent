@@ -136,6 +136,8 @@ def run_turn(context, text=None, attachments=()):  # noqa: C901, PLR0912, PLR091
                 elif event["type"] == "done":
                     result = event["result"]
         except ProviderError as exc:
+            if exc.usage and (exc.usage.input_tokens or exc.usage.output_tokens):
+                yield _record_usage(context, client, exc.usage)  # the failed request still counts
             yield fail(str(exc), "".join(written))
             break
         except GeneratorExit:
