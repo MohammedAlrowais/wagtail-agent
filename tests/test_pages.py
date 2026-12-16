@@ -619,10 +619,10 @@ def test_a_confirm_that_loses_the_race_runs_no_turn(client, editor, news_index, 
     card = Proposal.objects.get()
     apply = proposals.apply
 
-    def other_request_first(context, proposal_id, prompt=""):
+    def other_request_first(context, proposal_id, prompt="", answers=None):
         # Another tab's confirm goes through after this request saw the card waiting.
-        apply(context, proposal_id, prompt)
-        return apply(context, proposal_id, prompt)
+        apply(context, proposal_id, prompt, answers)
+        return apply(context, proposal_id, prompt, answers)
 
     monkeypatch.setattr(proposals, "apply", other_request_first)
     scripted.SCRIPT[:] = [{"text": "Saved."}]
