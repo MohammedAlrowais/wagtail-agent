@@ -28,6 +28,7 @@ from wagtail_agent.agent import run_turn
 from wagtail_agent.agent import uploads
 from wagtail_agent.agent.history import build_history
 from wagtail_agent.models import AgentUpload
+from wagtail_agent.models import Conversation
 from wagtail_agent.models import Proposal
 from wagtail_agent.providers import scripted
 from wagtail_agent.providers.claude import to_claude
@@ -142,8 +143,6 @@ def test_attached_images_are_shown_to_the_model(client, superuser, home, setting
     assert [b["type"] for b in claude] == ["image", "text"]
 
     settings.WAGTAIL_AGENT = {"PROVIDER": "scripted", "SEND_IMAGES_TO_MODEL": False}
-    from wagtail_agent.models import Conversation
-
     history = build_history(Conversation.objects.get())
     assert "images" not in history[0]
 
@@ -164,6 +163,23 @@ def test_someone_elses_upload_cannot_be_attached(client, editor, superuser, home
     client.force_login(editor)
     response = client.post(reverse("wagtail_agent_send"), {"message": "hi", "attachments": upload.pk})
     assert response.status_code == 400
+
+
+def test_a_file_sent_in_one_conversation_stays_there(client, editor, home):
+    client.force_login(editor)
+    upload = uploads.save_upload(editor, SimpleUploadedFile("notes.txt", b"hello"))
+    scripted.SCRIPT[:] = [{"text": "a"}, {"text": "b"}]
+    b"".join(client.post(reverse("wagtail_agent_send"), {"message": "first", "attachments": upload.pk}))
+    first = Conversation.objects.get()
+    response = client.post(reverse("wagtail_agent_send"), {"message": "second", "attachments": upload.pk})
+    assert response.status_code == 400
+    assert Conversation.objects.count() == 1
+    response = client.post(
+        reverse("wagtail_agent_send"), {"message": "again", "conversation": first.pk, "attachments": upload.pk}
+    )
+    assert response.status_code == 200
+    b"".join(response.streaming_content)
+    assert b"notes.txt" in client.get(reverse("wagtail_agent_messages", args=[first.pk])).content
 
 
 # --- images, documents, collections -----------------------------------------------------------

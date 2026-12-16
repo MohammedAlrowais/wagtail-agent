@@ -228,7 +228,9 @@ def send(request):
     conversation_id = request.POST.get("conversation")
     ids = [int(i) for i in request.POST.getlist("attachments") if str(i).isdigit()]
     attachments = list(AgentUpload.objects.filter(pk__in=ids, user=request.user))
-    if len(attachments) != len(set(ids)):
+    # A file sent in one conversation stays there: moving it would take it out of that conversation's history.
+    elsewhere = any(a.conversation_id and str(a.conversation_id) != conversation_id for a in attachments)
+    if len(attachments) != len(set(ids)) or elsewhere:
         return JsonResponse({"error": _("An attached file is no longer available. Attach it again.")}, status=400)
     if conversation_id:
         conversation = _conversation(request, conversation_id)
