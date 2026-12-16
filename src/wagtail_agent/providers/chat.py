@@ -54,8 +54,11 @@ class ChatClient(BaseClient):
         text, calls, finish, usage = [], {}, None, {}
         with response:
             for data in read_events(response):
+                if not isinstance(data, dict):
+                    continue
                 if data.get("error"):
-                    raise ProviderError(str(data["error"].get("message") or data["error"])[:500])
+                    error = data["error"]
+                    raise ProviderError(str(isinstance(error, dict) and error.get("message") or error)[:500])
                 if data.get("usage"):
                     usage = data["usage"]
                 for choice in data.get("choices") or []:

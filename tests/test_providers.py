@@ -6,6 +6,7 @@ import pytest
 
 from wagtail_agent.models import AgentSettings
 from wagtail_agent.providers import NotConfigured
+from wagtail_agent.providers import ProviderError
 from wagtail_agent.providers import get_client
 from wagtail_agent.providers import load_config
 from wagtail_agent.providers.chat import ChatClient
@@ -220,3 +221,12 @@ def test_claude_retries_without_old_reasoning_when_it_is_rejected(monkeypatch):
     assert events[-1]["result"].text == "ok"
     assert sent[0][1]["content"][0]["type"] == "thinking"  # first try: the reasoning replayed
     assert sent[1][1]["content"][0] == {"type": "text", "text": "Looking."}  # retry: without it
+
+
+def test_chat_client_reads_odd_chunks(monkeypatch):
+    client = ChatClient({"provider": "custom", "api_key": "k", "model": "m", "base_url": "https://x/v1"})
+    monkeypatch.setattr(ChatClient, "request", lambda self, *args, **kwargs: sse([1, 2], {"choices": []}))
+    assert list(client.stream("sys", [{"role": "user", "content": "hi"}], []))[-1]["type"] == "done"
+    monkeypatch.setattr(ChatClient, "request", lambda self, *args, **kwargs: sse({"error": "Rate limit exceeded"}))
+    with pytest.raises(ProviderError, match="Rate limit exceeded"):
+        list(client.stream("sys", [{"role": "user", "content": "hi"}], []))
