@@ -69,9 +69,16 @@ def save_upload(user, uploaded):
     if kind == AgentUpload.Kind.IMAGE:
         upload.width, upload.height = _size(uploaded)
         uploaded.seek(0)
-    upload.file.save(name, uploaded, save=False)
+    upload.file.save(_stored_name(name), uploaded, save=False)
     upload.save()
     return upload
+
+
+def _stored_name(name):
+    """A short name for storage, so the file path fits its field; ``AgentUpload.name`` keeps the real one."""
+    path = Path(name)
+    suffix = path.suffix if len(path.suffix) <= 10 else ""
+    return path.stem[:50] + suffix
 
 
 def _size(uploaded):

@@ -86,6 +86,16 @@ def test_long_names_keep_their_extension(editor):
     assert upload.name.endswith("x.png")
 
 
+def test_names_with_a_long_extension_are_kept(client, editor, home):
+    client.force_login(editor)
+    name = "a." + "b" * 120
+    response = client.post(reverse("wagtail_agent_upload"), {"files": [SimpleUploadedFile(name, b"data")]})
+    assert response.status_code == 200
+    assert response.json()["uploads"][0]["name"] == name
+    upload = AgentUpload.objects.get()
+    assert upload.file.read() == b"data"
+
+
 def test_document_types_follow_wagtaildocs_extensions(editor, settings):
     settings.WAGTAILDOCS_EXTENSIONS = ["pdf"]
     with pytest.raises(Exception, match="allowed file types"):
