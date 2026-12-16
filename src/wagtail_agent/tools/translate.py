@@ -131,7 +131,28 @@ class TranslatePage(WriteTool):
                 "translated into it. Translate the parent first (or sync the page tree)."
             )
             raise ToolError(msg)
+        for locale in targets:
+            self.check_target(context, page, parent, locale, arguments.get("publish"))
         return page, targets
+
+    def check_target(self, context, page, parent, locale, publish):
+        """Respect locks on an existing translation; publishing needs publish permission there."""
+        existing = page.get_translation_or_none(locale)
+        if existing is not None:
+            lock = existing.get_lock()
+            if lock and lock.for_user(context.user):
+                msg = f"The {locale.get_display_name()} translation is locked: {lock.get_message(context.user)}"
+                raise ToolError(msg)
+            may_publish = existing.permissions_for_user(context.user).can_publish()
+        else:
+            target_parent = parent.get_translation_or_none(locale) if parent.depth > 1 else parent
+            may_publish = target_parent.permissions_for_user(context.user).can_publish_subpage()
+        if publish and not may_publish:
+            msg = (
+                f"You may not publish in the {locale.get_display_name()} pages, so the translation can't be "
+                "published; leave out publish or set it to false."
+            )
+            raise ToolError(msg)
 
     def prepare(self, context, **arguments):
         page, targets = self.check(context, arguments)

@@ -8,6 +8,7 @@ from wagtail.images import get_image_model
 from wagtail.images.tests.utils import get_test_image_file
 from wagtail.models import Collection
 from wagtail.models import GroupCollectionPermission
+from wagtail.models import GroupPagePermission
 from wagtail.models import Locale
 from wagtail.models import ReferenceIndex
 
@@ -261,6 +262,33 @@ def test_translate_page(superuser, home, news_index, news, context_for):
         all_tools()["translate_page"].prepare(context, page_id=news[2].pk)  # a draft
     with pytest.raises(ToolError, match="Can't translate into"):
         all_tools()["translate_page"].prepare(context, page_id=page.pk, locales=["fr"])
+
+
+def test_translate_page_publishes_only_where_the_user_may_publish(
+    django_user_model, superuser, home, news_index, news, context_for
+):
+    arabic = Locale.objects.create(language_code="ar")
+    home.copy_for_translation(arabic, alias=True)
+    news_index.copy_for_translation(arabic, alias=True)
+    group = Group.objects.create(name="English news publishers")
+    for codename in ("add_page", "change_page", "publish_page"):
+        GroupPagePermission.objects.create(
+            group=group, page=news_index, permission=Permission.objects.get(codename=codename)
+        )
+    user = django_user_model.objects.create_user("publisher", "p@example.com", "pw")
+    user.groups.add(group)
+    tool, page = all_tools()["translate_page"], news[0]
+    with pytest.raises(ToolError, match="may not publish in the Arabic pages"):
+        tool.prepare(context_for(user), page_id=page.pk, publish=True)
+    tool.prepare(context_for(user), page_id=page.pk, publish=False)  # as the Auto-translate button allows
+    # A translation locked by someone else is left alone, even by a superuser.
+    translation = page.copy_for_translation(arabic)
+    translation.save_revision(user=superuser).publish()
+    other = django_user_model.objects.create_superuser("other", "o@example.com", "pw")
+    translation.locked, translation.locked_by = True, other
+    translation.save(update_fields=["locked", "locked_by"])
+    with pytest.raises(ToolError, match="Arabic translation is locked"):
+        tool.prepare(context_for(superuser), page_id=page.pk)
 
 
 def test_translate_needs_publish_permission(editor, news, context_for):
