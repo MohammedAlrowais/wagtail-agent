@@ -1,5 +1,63 @@
 # Changelog
 
+## Unreleased
+
+### Security
+
+- Read tools show page drafts and history only to users who may edit or publish
+  the page, list only the sites, images and documents the user can see, and
+  look up `search_pages` parents among visible pages only.
+- Permission checks now match the admin for submitting pages and snippets to
+  moderation, linking documents in rich text, reusing uploads, adding people to
+  groups (collection and workflow powers count), translating (locks, add and
+  publish permission on every target) and publishing with a different mode
+  than the card showed.
+- The saved API key is only sent to the saved API address, API addresses must
+  be http or https, and a key locked by settings is never shown.
+- Chat links: backslash links are refused and look-alike hosts open in a new
+  tab. A file sent in one conversation can't be attached in another.
+- `[confirm: …]` markers are found in any case, spacing or entity form, and
+  block publishing wherever they remain. Tool results stay data in
+  conversation summaries, and reviewer comments are never editable child items.
+
+### Fixed
+
+- Pages: go-live and expiry dates, slugs of moves and copies, scheduled
+  publishes, page references of the right type, and StreamField values are
+  checked and stored as the admin does.
+- Cards: a card can change the same item more than once; deletes are capped at
+  50 and translations at 10 per card, and overlapping deletes are refused; a
+  card is re-read under a lock before it is confirmed, answered or cancelled,
+  and a confirm that lost the race answers 409.
+- Bulk changes refuse content changed since the card, move child pages with
+  their parent, publish snippets without a revision, skip items locked by
+  others, and show where deleted items are used.
+- Deletes say that aliases are kept and refuse pages above another site's home
+  page.
+- A translation that fails in every language fails the card instead of
+  reporting success; a partial failure is named on the result.
+- Search finds matches among the objects the user can see, however many
+  others match.
+- Uploads: files over the limit are reported, names are shortened with their
+  extension kept, transparent images are shown on white, rolled-back cards
+  delete the files they stored, and cleanup keeps files a waiting card uses.
+- Redirects, groups, collections and users are validated as their admin forms
+  validate them (blank names, loops, duplicate emails, siblings).
+- Providers: lost connections, cut-off streams, parallel tool calls without an
+  index and wrong API addresses give clear errors instead of failing; a turn
+  that fails unexpectedly ends the stream with an error.
+- Count strings use proper plural forms in English and Arabic.
+- `wagtail-autotranslate` older than 0.3 no longer offers the translate tools.
+
+### Added
+
+- Answer a card's `[confirm: …]` questions on the card itself.
+- Confirm clicked while a reply is streaming runs when the reply ends.
+- `INCLUDE_MODELS`, `EXCLUDE_MODELS` and `MODEL_INSTRUCTIONS` settings: choose
+  the page and snippet types the agent may use, and give it guidance per type.
+- The `autotranslate` extra: `pip install "wagtail-agent[autotranslate]"`.
+- Django 6.1 is declared and tested.
+
 ## 0.1.0 (2026-12-16)
 
 The first release.
