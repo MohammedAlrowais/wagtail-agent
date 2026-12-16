@@ -1,5 +1,6 @@
 import io
 from datetime import timedelta
+from unittest import mock
 
 import pytest
 from django.contrib.auth.models import Group
@@ -258,6 +259,27 @@ def test_snippets_with_drafts(superuser, context_for):
     person.refresh_from_db()
     assert person.role == ""  # a new draft; the live version is unchanged
     assert person.get_latest_revision_as_object().role == "Poet"
+
+
+def test_submitting_a_snippet_for_moderation_needs_change_permission(django_user_model, context_for):
+    from wagtail_agent.tools import snippets  # noqa: PLC0415
+
+    viewer = django_user_model.objects.create_user("viewer", "v@example.com", "pw")
+    viewer.user_permissions.add(Permission.objects.get(codename="view_person"))
+    viewer = django_user_model.objects.get(pk=viewer.pk)
+    person = Person.objects.create(name="Sara", live=False)
+    person.save_revision()
+    workflow = mock.Mock()
+    # Person has no workflows; pretend it does, with a workflow assigned.
+    with (
+        mock.patch.object(snippets, "WorkflowMixin", Person.__mro__[1]),
+        mock.patch.object(Person, "get_workflow", lambda self: workflow, create=True),
+    ):
+        tool = all_tools()["publish_snippet"]
+        assert not tool.is_available(context_for(viewer))
+        with pytest.raises(ToolError, match="can't submit it for moderation"):
+            tool.prepare(context_for(viewer), model="testapp.Person", id=person.pk)
+    assert not workflow.start.called
 
 
 def test_snippet_preview(client, superuser, context_for):

@@ -282,7 +282,8 @@ class PublishSnippet(_SnippetTool):
 
     def is_available(self, context):
         return any(
-            _drafts(m) and (_can(context, m, "publish") or issubclass(m, WorkflowMixin))
+            _drafts(m)
+            and (_can(context, m, "publish") or (issubclass(m, WorkflowMixin) and _can(context, m, "change")))
             for m in _snippet_models(context.user)
         )
 
@@ -302,7 +303,11 @@ class PublishSnippet(_SnippetTool):
         if content.has_confirm_marker(schema.serialize(obj.get_latest_revision_as_object(), model)):
             msg = "The latest draft still has [confirm: …] markers; resolve them before publishing."
             raise ToolError(msg)
-        return model, obj, _mode(context, model, obj, True)
+        mode = _mode(context, model, obj, True)
+        if mode == "submit" and not _policy(model).user_has_permission_for_instance(context.user, "change", obj):
+            msg = f"You may not change “{obj}”, so you can't submit it for moderation."
+            raise ToolError(msg)
+        return model, obj, mode
 
     def prepare(self, context, **arguments):
         model, obj, mode = self.check(context, arguments)
