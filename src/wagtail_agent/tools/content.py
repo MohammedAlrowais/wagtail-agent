@@ -137,6 +137,27 @@ def well_formed(html):
 # --- StreamField ---------------------------------------------------------------------
 
 
+def _single_value_blocks():
+    """Blocks whose value is one plain value: a JSON object or list there is a mistake."""
+    from wagtail import blocks  # noqa: PLC0415
+
+    return (
+        blocks.CharBlock,
+        blocks.TextBlock,
+        blocks.EmailBlock,
+        blocks.URLBlock,
+        blocks.RegexBlock,
+        blocks.IntegerBlock,
+        blocks.FloatBlock,
+        blocks.DecimalBlock,
+        blocks.BooleanBlock,
+        blocks.DateBlock,
+        blocks.TimeBlock,
+        blocks.DateTimeBlock,
+        blocks.ChoiceBlock,
+    )
+
+
 def clean_stream_raw(block, raw, path, context, errors):  # noqa: C901, PLR0911, PLR0912 - one branch per kind of block
     """Check and normalise raw StreamField JSON before ``to_python``."""
     from wagtail import blocks  # noqa: PLC0415
@@ -180,6 +201,9 @@ def clean_stream_raw(block, raw, path, context, errors):  # noqa: C901, PLR0911,
             for name, child in block.child_blocks.items()
             if name in raw
         }
+    if isinstance(block, _single_value_blocks()) and isinstance(raw, dict | list):
+        errors.append(f"{path}: must be a single value, not {'a list' if isinstance(raw, list) else 'an object'}")
+        return None
     if isinstance(block, blocks.RichTextBlock):
         return clean_rich_text(raw or "", block.features, context, path, errors) if raw else ""
     name = type(block).__name__
@@ -327,7 +351,8 @@ def set_field(instance, field, value, context, path, errors):  # noqa: C901, PLR
         raw = clean_stream_raw(block, value if value is not None else [], path, context, errors)
         stream = block.to_python(raw)
         try:
-            block.clean(stream)
+            # As the admin form: keep the cleaned values ("false" -> False, "7" -> 7).
+            stream = block.clean(stream)
         except ValidationError as exc:
             errors.extend(stream_errors(exc, path, stream))
         setattr(instance, name, stream)

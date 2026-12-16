@@ -126,6 +126,37 @@ def test_content_problems_go_back_with_paths(editor, news_index, context_for):
         assert expected in result.content, expected
 
 
+def test_stream_values_are_stored_as_cleaned(db):
+    from wagtail import blocks
+    from wagtail.fields import StreamField
+
+    from wagtail_agent.tools import content
+
+    field = StreamField(
+        [
+            ("flag", blocks.BooleanBlock(required=False)),
+            ("number", blocks.IntegerBlock()),
+            ("heading", blocks.CharBlock()),
+            ("options", blocks.StructBlock([("show", blocks.BooleanBlock(required=False))])),
+        ]
+    )
+    field.name = "body"
+    holder, errors = type("Holder", (), {})(), []
+    value = [
+        {"type": "flag", "value": "false"},
+        {"type": "number", "value": "7"},
+        {"type": "options", "value": {"show": "false"}},
+    ]
+    content.set_field(holder, field, value, None, "fields.body", errors)
+    assert errors == []
+    assert [child.value for child in holder.body][:2] == [False, 7]
+    assert holder.body[2].value["show"] is False
+
+    errors = []
+    content.set_field(holder, field, [{"type": "heading", "value": {"oops": 1}}], None, "fields.body", errors)
+    assert any(e.startswith("fields.body[0].heading: must be a single value") for e in errors)
+
+
 def test_rich_text_links_only_documents_the_user_may_choose(editor, superuser, news_index, context_for):
     private = Collection.get_first_root_node().add_child(name="HR private")
     document = get_document_model()(title="Salaries", collection=private)
