@@ -12,8 +12,10 @@ from wagtail.models import GroupCollectionPermission
 from wagtail.models import GroupPagePermission
 from wagtail.models import Locale
 from wagtail.models import ReferenceIndex
+from wagtail.models import Site
 
 from tests.testapp.models import Category
+from tests.testapp.models import NewsIndexPage
 from tests.testapp.models import NewsPage
 from tests.testapp.models import Person
 from wagtail_agent.agent import run_turn
@@ -100,6 +102,18 @@ def test_delete_page_refuses_changed_subtrees(superuser, news_index, news, conte
     news_index.add_child(instance=NewsPage(title="Late", date=datetime.date(2026, 1, 1), intro="x"))
     with pytest.raises(ToolError, match="changed since"):
         tool.apply(context, {"page_id": news_index.pk}, prepared.state)
+
+
+def test_deleting_a_page_above_another_sites_home_page_is_refused(superuser, home, context_for):
+    context = context_for(superuser)
+    section = home.add_child(instance=NewsIndexPage(title="Microsites", slug="microsites"))
+    micro = section.add_child(instance=NewsIndexPage(title="Micro home", slug="micro-home"))
+    Site.objects.create(hostname="micro.example.com", port=80, root_page=micro, site_name="Micro")
+    with pytest.raises(ToolError, match="home page of the site"):
+        all_tools()["delete_page"].prepare(context, page_id=section.pk)
+    with pytest.raises(ToolError, match="site's home page is under it"):
+        all_tools()["bulk_pages"].prepare(context, action="delete", ids=[section.pk])
+    assert Site.objects.count() == 2
 
 
 def test_delete_other_objects(superuser, context_for):

@@ -28,6 +28,7 @@ from . import schema
 from .base import Prepared
 from .base import ToolError
 from .base import WriteTool
+from .deletes import site_below
 from .read import _media_policy
 from .read import _snippet_model
 from .read import _snippet_models
@@ -278,6 +279,8 @@ class BulkPages(BulkTool):
         elif action == "delete":
             if not perms.can_delete():
                 return _("you may not delete it")
+            if site_below(page) is not None:
+                return _("a site's home page is under it")
         else:
             if not perms.can_edit():
                 return _("you may not edit it")

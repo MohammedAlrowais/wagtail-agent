@@ -52,6 +52,11 @@ def usage_rows(obj, exclude_ids=()):
     return [{"label": _("Used in"), "value": value, "assumed": False, "change": "remove"}]
 
 
+def site_below(page):
+    """A site whose home page is under ``page``: deleting ``page`` would delete that site too."""
+    return Site.objects.filter(root_page__path__startswith=page.path, root_page__depth__gt=page.depth).first()
+
+
 def permanent_warning():
     return _("Deleting is permanent: Wagtail has no recycle bin.")
 
@@ -87,6 +92,13 @@ class DeletePage(WriteTool):
         page = _page(context, arguments["page_id"])
         if page.depth <= 1 or Site.objects.filter(root_page=page).exists():
             msg = f"“{page.title}” is a site's home page and can't be deleted here."
+            raise ToolError(msg)
+        site = site_below(page)
+        if site is not None:
+            msg = (
+                f"“{page.title}” contains the home page of the site “{site}”, which would be deleted with it; "
+                "it can't be deleted here."
+            )
             raise ToolError(msg)
         if not page.permissions_for_user(context.user).can_delete():
             msg = f"You may not delete “{page.title}” (or one of its child pages)."
