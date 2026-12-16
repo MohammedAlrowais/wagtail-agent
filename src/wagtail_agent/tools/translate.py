@@ -4,6 +4,11 @@ The engine chain, glossary, length limits and review status of autotranslate
 all apply unchanged. Translations run when the card is confirmed.
 """
 
+import functools
+import logging
+import re
+from importlib import metadata
+
 from django.apps import apps
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
@@ -14,11 +19,32 @@ from .base import Prepared
 from .base import ToolError
 from .base import WriteTool
 
+logger = logging.getLogger(__name__)
+
 MAX_TRANSLATIONS = 10
+# The oldest wagtail-autotranslate with the API used here (translate_object(publish=...), snippet_models).
+MIN_AUTOTRANSLATE = (0, 3)
 
 
 def installed():
-    return apps.is_installed("wagtail_autotranslate")
+    return apps.is_installed("wagtail_autotranslate") and _recent_enough()
+
+
+@functools.cache
+def _recent_enough():
+    try:
+        version = metadata.version("wagtail-autotranslate")
+    except metadata.PackageNotFoundError:
+        return True  # not installed as a distribution (e.g. a copy in the project): trust it
+    numbers = tuple(int(m.group()) if (m := re.match(r"\d+", part)) else 0 for part in version.split(".")[:2])
+    if numbers < MIN_AUTOTRANSLATE:
+        logger.warning(
+            "wagtail-agent: wagtail-autotranslate %s is too old; the translate tools need %s or newer.",
+            version,
+            ".".join(map(str, MIN_AUTOTRANSLATE)),
+        )
+        return False
+    return True
 
 
 def _service():

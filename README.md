@@ -40,8 +40,9 @@ preview, and warnings. **Nothing is saved until you click Confirm.**
 - **Bulk changes:** "unpublish all news from before 2024", "move these images to
   Events", "deactivate users who haven't logged in this year". The card lists
   exactly which items change and which are skipped, and why. Up to 200 per card.
-- **Translation** through [wagtail-autotranslate](https://github.com/MohammedAlrowais/wagtail-autotranslate),
-  when it is installed: "translate the book fair news into English".
+- **Translation** through [wagtail-autotranslate](https://github.com/MohammedAlrowais/wagtail-autotranslate)
+  0.3 or newer, when it is installed (`pip install "wagtail-agent[autotranslate]"`): "translate the book fair
+  news into English".
 - **Tools** that act as the logged-in user and show only what that user can
   see in the admin:
   - the site overview

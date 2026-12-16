@@ -472,3 +472,20 @@ def test_a_partly_failed_translation_says_so():
     summary = _summary("Fair", [(english, done), (arabic, failed)])
     assert summary.startswith("Translated “Fair”, but not into every language:")
     assert "Arabic: failed (quota)" in summary
+
+
+def test_translate_tools_need_a_recent_autotranslate(superuser, context_for):
+    from importlib import metadata
+
+    from wagtail_agent.tools import translate
+
+    translate._recent_enough.cache_clear()
+    try:
+        with mock.patch.object(metadata, "version", return_value="0.2.9"):
+            assert translate.installed() is False
+            assert not all_tools()["translate_page"].is_available(context_for(superuser))
+        translate._recent_enough.cache_clear()
+        with mock.patch.object(metadata, "version", return_value="0.10.0rc1"):
+            assert translate.installed() is True
+    finally:
+        translate._recent_enough.cache_clear()

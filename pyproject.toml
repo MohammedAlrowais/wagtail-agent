@@ -46,6 +46,7 @@ Issues = "https://github.com/MohammedAlrowais/wagtail-agent/issues"
 Changelog = "https://github.com/MohammedAlrowais/wagtail-agent/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
+autotranslate = ["wagtail-autotranslate>=0.3"]
 test = ["pytest>=8", "pytest-django>=4.8", "wagtail-autotranslate>=0.3"]
 
 [tool.setuptools.packages.find]
