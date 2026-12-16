@@ -177,6 +177,19 @@ def test_bulk_tags_and_fields(superuser, news, context_for):
         assert draft.intro == "Updated intro"
 
 
+def test_bulk_delete_card_shows_the_impact(superuser, news, context_for):
+    other = news[1]
+    other.body = f'<p>See <a linktype="page" id="{news[0].pk}">the fair</a></p>'
+    other.save_revision().publish()
+    ReferenceIndex.create_or_update_for_object(other)
+    prepared = all_tools()["bulk_pages"].prepare(context_for(superuser), action="delete", ids=[news[0].pk])
+    used = next(row for row in prepared.rows if row["label"] == "Used in")
+    assert "Library hours" in used["value"]
+    assert any("recycle bin" in w for w in prepared.warnings)
+    assert any("live" in w and "unpublish" in w for w in prepared.warnings)
+    assert any("Links to these pages" in w for w in prepared.warnings)
+
+
 def test_bulk_delete_counts_child_pages_and_is_capped(superuser, home, news_index, news, context_for, monkeypatch):
     from wagtail_agent.tools import bulk
 

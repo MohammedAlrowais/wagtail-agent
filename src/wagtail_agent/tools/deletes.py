@@ -44,12 +44,45 @@ def usages(obj, exclude_ids=()):
 
 
 def usage_rows(obj, exclude_ids=()):
-    count, shown = usages(obj, exclude_ids)
+    return used_in_rows(*usages(obj, exclude_ids))
+
+
+def used_in_rows(count, shown):
+    """The "Used in" row of a card, from ``usages``."""
     if not count:
         return [{"label": _("Used in"), "value": _("Nowhere"), "assumed": False}]
+    shown = shown[:SHOWN_USAGES]
     more = count - len(shown)
     value = "; ".join(shown) + (" " + _("and %(count)s more") % {"count": more} if more > 0 else "")
     return [{"label": _("Used in"), "value": value, "assumed": False, "change": "remove"}]
+
+
+def page_impact(ids):
+    """``(rows, warnings)`` for deleting the pages ``ids``, child pages included: where they are used, which
+    are live, and their aliases."""
+    pages = list(Page.objects.filter(pk__in=ids).order_by("path").specific())
+    count, shown = 0, []
+    for target in pages:
+        c, s = usages(target, exclude_ids=ids)
+        count += c
+        shown += s
+    warnings = []
+    live = [p for p in pages if p.live]
+    if live:
+        warnings.append(
+            ngettext(
+                "%(count)s of these pages is live. To take it offline but keep it, unpublish it instead.",
+                "%(count)s of these pages are live. To take them offline but keep them, unpublish instead.",
+                len(live),
+            )
+            % {"count": len(live)}
+        )
+    if count:
+        warnings.append(_("Links to these pages from elsewhere will break."))
+    aliases = alias_warning(ids)
+    if aliases:
+        warnings.append(aliases)
+    return used_in_rows(count, shown), warnings
 
 
 def site_below(page):
@@ -138,38 +171,12 @@ class DeletePage(WriteTool):
                     "change": "remove",
                 }
             )
-        count, shown = 0, []
-        for target in [page, *descendants.specific()[:MAX_DELETE]]:
-            c, s = usages(target, exclude_ids=ids)
-            count += c
-            shown += s
-        rows.append(
-            {
-                "label": _("Used in"),
-                "value": "; ".join(shown[:SHOWN_USAGES]) if count else _("Nowhere"),
-                "assumed": False,
-                **({"change": "remove"} if count else {}),
-            }
-        )
-        warnings = [permanent_warning()]
-        live = [p for p in [page, *descendants] if p.live]
-        if live:
-            warnings.append(
-                ngettext(
-                    "%(count)s of these pages is live. To take it offline but keep it, unpublish it instead.",
-                    "%(count)s of these pages are live. To take them offline but keep them, unpublish instead.",
-                    len(live),
-                )
-                % {"count": len(live)}
-            )
-        if count:
-            warnings.append(_("Links to these pages from elsewhere will break."))
+        impact_rows, impact_warnings = page_impact(ids)
+        rows += impact_rows
+        warnings = [permanent_warning(), *impact_warnings]
         translations = page.get_translations().count() if hasattr(page, "get_translations") else 0
         if translations:
             warnings.append(_("Its %(count)s translations are not deleted.") % {"count": translations})
-        aliases = alias_warning(ids)
-        if aliases:
-            warnings.append(aliases)
         return Prepared(
             title=_("Delete “%(title)s”") % {"title": page.title},
             rows=rows,

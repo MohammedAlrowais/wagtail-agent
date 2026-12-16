@@ -29,7 +29,11 @@ from . import schema
 from .base import Prepared
 from .base import ToolError
 from .base import WriteTool
+from .deletes import page_impact
+from .deletes import permanent_warning
 from .deletes import site_below
+from .deletes import usages
+from .deletes import used_in_rows
 from .read import _media_policy
 from .read import _snippet_model
 from .read import _snippet_models
@@ -57,6 +61,10 @@ class BulkTool(WriteTool):
 
     def removed_count(self, items):
         return len(items)
+
+    def delete_impact(self, items):
+        """``(rows, warnings)`` for deleting ``items``: where they are used."""
+        return used_in_rows(*_usages(items)), []
 
     def frozen(self, context, obj, arguments):
         """What about ``obj`` the card is based on and must not change before it is confirmed; None if nothing."""
@@ -116,7 +124,9 @@ class BulkTool(WriteTool):
             rows.append({"label": _("Skipped"), "value": f"{len(skipped)}: {reasons}", "assumed": False})
         warnings = []
         if deleting:
-            warnings.append(_("Deleting is permanent: Wagtail has no recycle bin."))
+            impact_rows, impact_warnings = self.delete_impact(items)
+            rows += impact_rows
+            warnings += [permanent_warning(), *impact_warnings]
         state = {"ids": sorted(o.pk for o in items)}
         frozen = {str(o.pk): self.frozen(context, o, arguments) for o in items}
         frozen = {pk: value for pk, value in frozen.items() if value is not None}
@@ -157,6 +167,15 @@ class BulkTool(WriteTool):
             "summary": _("%(action)s: done for %(count)s items.")
             % {"action": self.describe_action(arguments), "count": done}
         }
+
+
+def _usages(items):
+    count, shown = 0, []
+    for obj in items:
+        c, s = usages(obj)
+        count += c
+        shown += s
+    return count, shown
 
 
 # Actions that publish the latest revision or save a new one on top of it.
@@ -263,6 +282,10 @@ class BulkPages(BulkTool):
 
     def removed_count(self, items):
         return sum(1 + p.get_descendants().count() for p in items)
+
+    def delete_impact(self, items):
+        ids = [pk for p in items for pk in [p.pk, *p.get_descendants().values_list("pk", flat=True)]]
+        return page_impact(ids)
 
     def frozen(self, context, page, arguments):
         if arguments["action"] == "delete":
@@ -512,6 +535,11 @@ class BulkMedia(BulkTool):
                 "delete": _("Delete"),
             }[arguments["action"]]
         )
+
+    def delete_impact(self, items):
+        count, shown = _usages(items)
+        warnings = [_("Pages and snippets that use them will show nothing in their place.")] if count else []
+        return used_in_rows(count, shown), warnings
 
     def skip_reason(self, context, obj, arguments):
         policy = _media_policy(arguments["kind"])
