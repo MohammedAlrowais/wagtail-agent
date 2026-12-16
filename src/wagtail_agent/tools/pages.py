@@ -704,6 +704,10 @@ class GetPageHistory(Tool):
 
     def run(self, context, page_id, limit=10):
         page = _page(context, page_id)
+        perms = page.permissions_for_user(context.user)
+        if not (perms.can_edit() or perms.can_publish()):
+            msg = f"You may not see the history of “{page.title}”."
+            raise ToolError(msg)
         revisions = page.revisions.order_by("-created_at", "-id").select_related("user")[:limit]
         return {
             "page": {"id": page.pk, "title": page.title},

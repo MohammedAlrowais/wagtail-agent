@@ -226,7 +226,6 @@ class GetPage(Tool):
         if page is None:
             msg = f"No page with id {page_id} that you can see."
             raise ToolError(msg)
-        latest = page.get_latest_revision_as_object()
         info = _page_summary(page, context.user)
         perms = page.permissions_for_user(context.user)
         info["you_can"] = {
@@ -236,7 +235,14 @@ class GetPage(Tool):
             "delete": perms.can_delete(),
         }
         info["workflow"] = getattr(page.get_workflow(), "name", None)
-        info["fields"] = schema.serialize(latest)
+        if perms.can_edit() or perms.can_publish():
+            info["fields"] = schema.serialize(page.get_latest_revision_as_object())
+        elif page.live:
+            # Like the admin: drafts are only for those who may edit or publish the page.
+            info["fields"] = schema.serialize(page.specific)
+        else:
+            info["fields"] = {}
+            info["note"] = "The page isn't live and you may not see its draft."
         return info
 
     def summarize(self, result):

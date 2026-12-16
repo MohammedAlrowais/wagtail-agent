@@ -77,6 +77,16 @@ def test_get_page_reads_the_latest_draft(superuser, news, context_for):
     assert result["has_unpublished_changes"] is True
 
 
+def test_drafts_and_history_need_edit_or_publish_permission(editor, home, news_index, context_for):
+    home.search_description = "SECRET draft description"
+    home.save_revision()
+    result = run(context_for(editor), "get_page", page_id=home.pk)
+    assert result["you_can"]["edit"] is False
+    assert result["fields"]["search_description"] == ""
+    with pytest.raises(ToolError, match="may not see the history"):
+        run(context_for(editor), "get_page_history", page_id=home.pk)
+
+
 def test_editor_sees_only_the_tools_they_may_use(editor, superuser, context_for):
     editor_tools = set(available_tools(context_for(editor)))
     assert {"search_pages", "get_page", "describe_model", "get_site_overview"} <= editor_tools
