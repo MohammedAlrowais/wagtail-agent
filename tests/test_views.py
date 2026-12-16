@@ -266,3 +266,34 @@ def test_send_refuses_an_attachment_id_that_cannot_exist(client, editor, home, u
     response = client.post(reverse("wagtail_agent_send"), {"message": "hi", "attachments": upload_id})
     assert response.status_code == 400
     assert not Message.objects.exists()
+
+
+def test_an_unexpected_provider_error_ends_the_stream_and_keeps_the_text(client, editor, home, monkeypatch):
+    from wagtail_agent.providers import scripted
+
+    def broken(self, system, messages, tools):
+        yield {"type": "text", "text": "Partial "}
+        raise KeyError("choices")  # e.g. a malformed provider response
+
+    monkeypatch.setattr(scripted.ScriptedClient, "stream", broken)
+    client.force_login(editor)
+    events = stream_events(client.post(reverse("wagtail_agent_send"), {"message": "hi"}))
+    assert [e["type"] for e in events][-3:] == ["error", "done", "title"]
+    saved = Message.objects.get(role="assistant")
+    assert saved.content == "Partial "
+    assert saved.error
+
+
+def test_an_unexpected_error_in_a_turn_ends_the_stream_cleanly(client, editor, home, script, monkeypatch):
+    from wagtail_agent.agent import loop
+
+    def broken(*args, **kwargs):
+        raise RuntimeError("a bug")
+
+    monkeypatch.setattr(loop, "_record_usage", broken)
+    script[:] = [{"text": "Hello."}]
+    client.force_login(editor)
+    events = stream_events(client.post(reverse("wagtail_agent_send"), {"message": "hi"}))
+    assert [e["type"] for e in events][-3:] == ["error", "done", "title"]
+    assert Message.objects.filter(role="assistant", content="Hello.").exists()
+    assert Message.objects.filter(role="assistant").exclude(error="").exists()

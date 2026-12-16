@@ -1,5 +1,6 @@
 import functools
 import json
+import logging
 from pathlib import Path
 
 from asgiref.sync import sync_to_async
@@ -46,6 +47,8 @@ from .tools import ToolError
 from .tools import all_tools
 
 RECENT_CONVERSATIONS = 50
+
+logger = logging.getLogger(__name__)
 
 
 @functools.cache
@@ -314,8 +317,16 @@ def _stream(context, turn, first=()):
             )
             for event in first:
                 yield _sse(event)
-            for event in turn():
-                yield _sse(event)
+            try:
+                for event in turn():
+                    yield _sse(event)
+            except Exception:
+                # A bug: end the stream as a failed turn does, so the chat shows it and the page reloads.
+                logger.exception("wagtail-agent: a turn failed in conversation %s", conversation.pk)
+                message = _("Something went wrong while answering. What was done so far is saved.")
+                Message.objects.create(conversation=conversation, role=Message.Role.ASSISTANT, error=message)
+                yield _sse({"type": "error", "message": message})
+                yield _sse({"type": "done"})
             conversation.refresh_from_db(fields=["title"])
             yield _sse({"type": "title", "id": conversation.pk, "title": conversation.title})
 

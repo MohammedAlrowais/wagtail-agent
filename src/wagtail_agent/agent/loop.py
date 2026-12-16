@@ -149,6 +149,11 @@ def run_turn(context, text=None, attachments=()):  # noqa: C901, PLR0912, PLR091
                     error=_("Stopped before the answer was finished."),
                 )
             raise
+        except Exception:
+            # A bug or a malformed answer rather than a provider error: keep what was written.
+            logger.exception("wagtail-agent: the answer failed in conversation %s", conversation.pk)
+            yield fail(_("Something went wrong while answering. What was done so far is saved."), "".join(written))
+            break
         if result is None:
             yield fail(_("The AI provider ended the answer unexpectedly."), "".join(written))
             break
