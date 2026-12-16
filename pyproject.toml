@@ -44,7 +44,7 @@ dependencies = [
 Homepage = "https://github.com/MohammedAlrowais/wagtail-agent"
 Source = "https://github.com/MohammedAlrowais/wagtail-agent"
 Issues = "https://github.com/MohammedAlrowais/wagtail-agent/issues"
-Changelog = "https://github.com/MohammedAlrowais/wagtail-agent/blob/main/CHANGELOG.md"
+Changelog = "https://github.com/MohammedAlrowais/wagtail-agent/blob/master/CHANGELOG.md"
 
 [project.optional-dependencies]
 autotranslate = ["wagtail-autotranslate>=0.3"]
