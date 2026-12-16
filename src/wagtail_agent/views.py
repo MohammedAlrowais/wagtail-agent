@@ -241,11 +241,11 @@ def send(request):
         conversation_id = _pk(conversation_id)
         if conversation_id is None:
             raise Http404
-    ids = [int(i) for i in request.POST.getlist("attachments") if str(i).isdigit()]
-    attachments = list(AgentUpload.objects.filter(pk__in=ids, user=request.user))
+    ids = [_pk(i) for i in request.POST.getlist("attachments")]
+    attachments = list(AgentUpload.objects.filter(pk__in=[i for i in ids if i], user=request.user))
     # A file sent in one conversation stays there: moving it would take it out of that conversation's history.
     elsewhere = any(a.conversation_id and a.conversation_id != conversation_id for a in attachments)
-    if len(attachments) != len(set(ids)) or elsewhere:
+    if None in ids or len(attachments) != len(set(ids)) or elsewhere:
         return JsonResponse({"error": _("An attached file is no longer available. Attach it again.")}, status=400)
     if conversation_id:
         conversation = _conversation(request, conversation_id)

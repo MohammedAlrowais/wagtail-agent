@@ -259,3 +259,10 @@ def test_send_refuses_an_id_that_is_not_a_number(client, editor, home):
     assert response.status_code == 404
     assert not Message.objects.exists()
 
+
+@pytest.mark.parametrize("upload_id", ["99999999999999999999999", "-1", "x"])
+def test_send_refuses_an_attachment_id_that_cannot_exist(client, editor, home, upload_id):
+    client.force_login(editor)
+    response = client.post(reverse("wagtail_agent_send"), {"message": "hi", "attachments": upload_id})
+    assert response.status_code == 400
+    assert not Message.objects.exists()
