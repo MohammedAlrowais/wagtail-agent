@@ -250,12 +250,14 @@ def run_turn(context, text=None, attachments=()):  # noqa: C901, PLR0912, PLR091
             }
 
         if writes:
-            if write_failed:
+            problem = "" if write_failed else proposals.delete_problem([prepared for _call, prepared, _label in writes])
+            if write_failed or problem:
                 for call, _prepared, label in writes:
                     _save_result(
                         conversation,
                         call,
-                        "Not proposed, because another change in this answer failed. Fix it, then send all "
+                        problem
+                        or "Not proposed, because another change in this answer failed. Fix it, then send all "
                         "the changes again together.",
                         error=True,
                         summary=_("not prepared"),

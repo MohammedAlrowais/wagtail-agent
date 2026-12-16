@@ -18,6 +18,7 @@ from ..models import Proposal
 from ..tools import ToolError
 from ..tools import all_tools
 from ..tools.content import CONFIRM_RE
+from ..tools.deletes import MAX_DELETE
 from . import uploads
 
 logger = logging.getLogger(__name__)
@@ -61,6 +62,17 @@ def create(context, message, prepared_calls):
             for call, prepared in prepared_calls
         ],
     )
+
+
+def delete_problem(prepared):
+    """Why the deletes of one answer can't go on one card together, or ""."""
+    total = sum(p.confirm_count for p in prepared if p.danger)
+    if total > MAX_DELETE:
+        return (
+            f"Not proposed: together these changes delete {total} items, and at most {MAX_DELETE} can be deleted "
+            "per card. Tell the user, and propose a part of them."
+        )
+    return ""
 
 
 def apply(context, proposal_id, prompt=""):

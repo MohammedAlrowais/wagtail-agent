@@ -96,6 +96,17 @@ def test_delete_rules(editor, superuser, home, news, context_for, django_user_mo
     assert prepared.confirm_count == 1
 
 
+def test_the_delete_cap_covers_all_deletes_of_a_card(superuser, news, context_for, monkeypatch):
+    from wagtail_agent.agent import proposals
+
+    monkeypatch.setattr(proposals, "MAX_DELETE", 2)
+    context = context_for(superuser)
+    calls = [{"id": f"d{p.pk}", "name": "delete_page", "arguments": {"page_id": p.pk}} for p in news]
+    assert card(context, *calls) is None  # 3 pages in all: no card
+    assert context.conversation.messages.filter(role="tool", content__contains="at most 2").count() == 3
+    assert NewsPage.objects.count() == 3
+
+
 def test_delete_page_refuses_changed_subtrees(superuser, news_index, news, context_for):
     context = context_for(superuser)
     tool = all_tools()["delete_page"]
