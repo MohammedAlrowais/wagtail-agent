@@ -9,6 +9,7 @@ from wagtail.models import Site
 
 from tests.testapp.models import Category
 from tests.testapp.models import HomePage
+from tests.testapp.models import NewsIndexPage
 from tests.testapp.models import NewsPage
 from wagtail_agent.tools import Tool
 from wagtail_agent.tools import ToolError
@@ -186,3 +187,16 @@ def test_projects_can_add_tools(superuser, context_for):
         tools = available_tools(context_for(superuser))
         assert tools["echo"].run(context_for(superuser)) == {"user": "admin"}
     assert "echo" not in all_tools()
+
+
+def test_search_looks_only_among_pages_the_user_can_see(editor, home, news_index):
+    from wagtail.permission_policies.pages import PagePermissionPolicy
+
+    from wagtail_agent.tools.read import _search_ids
+
+    mine = news_index.add_child(instance=NewsPage(title="Mine", slug="mine", date="2026-12-01", intro="a zebra"))
+    others = home.add_child(instance=NewsIndexPage(title="Archive", slug="archive"))
+    for i in range(3):
+        others.add_child(instance=NewsPage(title=f"Zebra {i}", slug=f"z{i}", date="2026-12-01", intro="zebra"))
+    visible = PagePermissionPolicy().explorable_instances(editor).filter(locale__language_code="en")
+    assert _search_ids(visible, "zebra", most=1) == [mine.pk]

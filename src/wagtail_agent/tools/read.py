@@ -33,13 +33,20 @@ def _limit(value, default=20, most=50):
 
 
 def _search_ids(queryset, query, most=500):
-    """Ids of ``queryset`` objects matching ``query`` in the search index, then by title."""
-    ids = []
-    try:
-        ids = [obj.pk for obj in queryset.model.objects.search(query)[:most]]
-    except Exception:  # noqa: BLE001, S110 - no search backend or index: fall back to titles
-        pass
-    return ids
+    """Ids of up to ``most`` ``queryset`` objects matching ``query`` in the search index.
+
+    The search runs inside ``queryset``, so matches the user can't see don't crowd out the ones they can.
+    Filters the index can't apply (no FilterField) are applied as an id subquery instead.
+    """
+    model = queryset.model
+    if not hasattr(model.objects, "search"):
+        return []  # not indexed: the callers fall back to titles
+    for candidates in (queryset, model.objects.filter(pk__in=queryset.values("pk"))):
+        try:
+            return [obj.pk for obj in candidates.search(query)[:most]]
+        except Exception:  # noqa: BLE001, S112 - a filter the backend can't apply, or no index
+            continue
+    return []
 
 
 def _edit_url(user, obj):
