@@ -498,6 +498,16 @@ def test_cancel(editor, news_index, context_for):
     assert not NewsPage.objects.filter(title="Book fair opens").exists()
 
 
+def test_cancel_after_a_confirm_keeps_the_card_confirmed(superuser, news, context_for):
+    context = context_for(superuser)
+    turn(context, "Edit", {"name": "edit_page", "arguments": {"page_id": news[0].pk, "fields": {"intro": "Applied"}}})
+    stale = Proposal.objects.get()  # loaded by the cancel request before the confirm went through
+    assert proposals.apply(context, stale.pk).status == "confirmed"
+    assert proposals.cancel(context, stale).status == "confirmed"
+    assert Proposal.objects.get().status == "confirmed"
+    assert not Message.objects.filter(role="event", content__contains="cancelled").exists()
+
+
 def test_ask_user_ends_the_turn(superuser, context_for):
     context = context_for(superuser)
     scripted.SCRIPT[:] = [

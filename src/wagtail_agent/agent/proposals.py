@@ -154,18 +154,22 @@ def _describe_result(result):
 
 
 def cancel(context, proposal):
-    if not proposal.is_pending:
-        return proposal
-    proposal.status = Proposal.Status.REJECTED
-    proposal.decided_at = timezone.now()
-    proposal.save(update_fields=["status", "decided_at"])
-    Message.objects.create(
-        conversation=context.conversation,
-        role=Message.Role.EVENT,
-        content=f"The user cancelled card #{proposal.pk}. Nothing was changed.",
-        summary=_("You cancelled the change."),
-        raw={"proposal": proposal.pk},
-    )
+    """Cancel a card that is still waiting. Returns the card as it is now."""
+    with transaction.atomic():
+        # Read the card again under a lock: a confirm may have applied it meanwhile.
+        proposal = Proposal.objects.select_for_update().get(pk=proposal.pk)
+        if not proposal.is_pending:
+            return proposal
+        proposal.status = Proposal.Status.REJECTED
+        proposal.decided_at = timezone.now()
+        proposal.save(update_fields=["status", "decided_at"])
+        Message.objects.create(
+            conversation=context.conversation,
+            role=Message.Role.EVENT,
+            content=f"The user cancelled card #{proposal.pk}. Nothing was changed.",
+            summary=_("You cancelled the change."),
+            raw={"proposal": proposal.pk},
+        )
     return proposal
 
 
