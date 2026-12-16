@@ -60,12 +60,18 @@ def build_history(conversation):
     out = []
     if conversation.summary:
         out.append({"role": "user", "content": f"(Summary of our earlier conversation)\n{conversation.summary}"})
-    answered = {m.tool_call_id for m in messages if m.role == Message.Role.TOOL}
-    for message in messages:
+    for position, message in enumerate(messages):
         if message.role == Message.Role.ASSISTANT and not message.content and not message.tool_calls:
             continue  # an error only: nothing the model said
         out.append(neutral(message))
         if message.role == Message.Role.ASSISTANT:
+            # Only the results saved after this message answer it: ids can repeat between turns.
+            answered = set()
+            for later in messages[position + 1 :]:
+                if later.role == Message.Role.ASSISTANT:
+                    break
+                if later.role == Message.Role.TOOL:
+                    answered.add(later.tool_call_id)
             # A turn stopped before its tools ran (the page was closed): answer them as failed.
             out.extend(
                 {

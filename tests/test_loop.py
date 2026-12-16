@@ -237,3 +237,32 @@ def test_a_connection_lost_mid_answer_keeps_the_text(superuser, context_for, set
     assert events[-1] == {"type": "done"}
     last = context.conversation.messages.last()
     assert (last.role, last.content) == ("assistant", "Hello ")
+
+
+def test_history_answers_a_stopped_call_whose_id_was_used_before(superuser, context_for):
+    context = context_for(superuser)
+    conversation = context.conversation
+
+    def add(role, **fields):
+        Message.objects.create(conversation=conversation, role=role, **fields)
+
+    add("user", content="a")
+    add("assistant", tool_calls=[{"id": "call_0", "name": "get_site_overview", "arguments": {}}])
+    add("tool", tool_call_id="call_0", tool_name="get_site_overview", content="{}")
+    add("assistant", content="answer 1")
+    add("user", content="b")
+    add("assistant", tool_calls=[{"id": "call_0", "name": "search_pages", "arguments": {}}])  # stopped
+    add("user", content="c")
+    history = build_history(conversation)
+    assert [m["role"] for m in history] == [
+        "user",
+        "assistant",
+        "tool",
+        "assistant",
+        "user",
+        "assistant",
+        "tool",
+        "user",
+    ]
+    assert history[6]["content"] == "Not run: the request was stopped."
+    assert history[6]["name"] == "search_pages"
