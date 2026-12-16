@@ -224,13 +224,17 @@ def run_turn(context, text=None, attachments=()):  # noqa: C901, PLR0912, PLR091
                 calls_used += 1
                 ok, content, summary = run_tool(context, tools, call, text)
                 if ok and call["name"] == "preview_page":
-                    data = json.loads(content).get("data") or {}
-                    yield {
-                        "type": "preview",
-                        "url": data.get("embed_url") or data.get("preview_url"),
-                        "open_url": data.get("preview_url"),
-                        "title": data.get("title", ""),
-                    }
+                    try:
+                        data = json.loads(content).get("data") or {}
+                    except ValueError:  # cut off at MAX_TOOL_RESULT_CHARS: no preview to show
+                        data = {}
+                    if data.get("preview_url"):
+                        yield {
+                            "type": "preview",
+                            "url": data.get("embed_url") or data["preview_url"],
+                            "open_url": data["preview_url"],
+                            "title": data.get("title", ""),
+                        }
                 if ok and tool is not None and tool.ends_turn:
                     ends_turn = True
                     if call["name"] == "ask_user":

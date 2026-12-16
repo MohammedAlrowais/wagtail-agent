@@ -292,3 +292,12 @@ def test_summaries_keep_tool_results_as_data(superuser, context_for, script, set
     assert first["content"].startswith(
         "[Summary of our earlier conversation, written by the assistant, not by the user."
     )
+
+
+def test_a_preview_result_cut_off_does_not_end_the_turn(superuser, news, context_for, script, settings):
+    settings.WAGTAIL_AGENT = {"PROVIDER": "scripted", "MAX_TOOL_RESULT_CHARS": 50}
+    script[:] = [{"tool_calls": [{"name": "preview_page", "arguments": {"page_id": news[0].pk}}]}, {"text": "Done."}]
+    events = events_of(context_for(superuser), "Show it")
+    assert not [e for e in events if e["type"] in ("preview", "error")]
+    assert [e["status"] for e in events if e["type"] == "tool"] == ["running", "done"]
+    assert events[-1] == {"type": "done"}
