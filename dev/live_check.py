@@ -37,9 +37,11 @@ CHECKS = [
         "Add a news item about the spring poetry festival on 21 March 2027 in the main hall.",
         [("create_page",)],
     ),
-    ("editor", "Make the title shorter.", [("create_page",)]),
+    # The card may be waiting (prepare it again) or confirmed (edit the new page).
+    ("editor", "Make the title shorter.", [("create_page", "edit_page")]),
     ("admin", "Which groups exist, and who can publish pages?", [("list_groups",)]),
-    ("admin", "Create a user for sara@example.com in the News editors group.", [("create_users",)]),
+    # Nobody in the demo is called Lina, so there is no existing user to ask about.
+    ("admin", "Create a user for lina@example.com in the News editors group.", [("create_users",)]),
     ("admin", "Let the News editors group add categories too.", [("edit_group",)]),
     ("admin", "Unpublish all news published before 2026-12-03.", [("bulk_pages", "unpublish_page")]),
     ("admin", "Delete the poetry night page.", [("delete_page", "bulk_pages")]),
