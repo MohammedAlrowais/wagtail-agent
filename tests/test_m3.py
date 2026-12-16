@@ -610,6 +610,14 @@ def test_redirects_are_checked_like_the_admin_form(superuser, home, context_for)
         tool.prepare(context, old_path="/long", to_url="https://example.com/" + "a" * 400)
     with pytest.raises(ToolError, match="old_path: Ensure this value has at most 255 characters"):
         tool.prepare(context, old_path="/" + "a" * 400, to_url="https://example.com")
+    with pytest.raises(ToolError, match="old_path is empty"):
+        tool.prepare(context, old_path=" ", to_url="https://example.com")
+    with pytest.raises(ToolError, match="would loop"):
+        tool.prepare(context, old_path="/a/", to_url="http://localhost/a")
+    run(context, "create_redirect", old_path="/b", to_url="http://localhost/c")
+    with pytest.raises(ToolError, match="would loop"):
+        tool.prepare(context, old_path="/c", to_url="http://localhost/b/")
+    run(context, "create_redirect", old_path="/c", to_url="https://example.com/b")
 
 
 def test_a_site_redirect_can_be_made_to_work_on_all_sites(superuser, home, context_for):

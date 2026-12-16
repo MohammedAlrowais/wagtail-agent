@@ -1,5 +1,7 @@
 """Tools for redirects; offered only when ``wagtail.contrib.redirects`` is installed."""
 
+from urllib.parse import urlparse
+
 from django.apps import apps
 from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
@@ -66,6 +68,14 @@ class SearchRedirects(Tool):
         return {"total": redirects.count(), "items": [_describe(r) for r in redirects.order_by("old_path")[:limit]]}
 
 
+def _local_path(url):
+    """The redirect path ``url`` leads to when it is on one of the sites, else None."""
+    host = urlparse(url).hostname
+    if host and Site.objects.filter(hostname__iexact=host).exists():
+        return redirect_model().normalise_path(url)
+    return None
+
+
 REDIRECT_PROPERTIES = {
     "old_path": {"type": "string", "description": 'The path to redirect from, e.g. "/old-news/".'},
     "site_id": {"type": "integer", "description": "Leave out for all sites."},
@@ -84,6 +94,9 @@ class _RedirectTool(WriteTool):
     def fill(self, redirect, arguments, context):
         model = redirect_model()
         if "old_path" in arguments:
+            if not arguments["old_path"].strip():
+                msg = "old_path is empty: give the path to redirect from."
+                raise ToolError(msg)
             redirect.old_path = model.normalise_path(arguments["old_path"])
         if arguments.get("all_sites"):
             if "site_id" in arguments:
@@ -123,6 +136,13 @@ class _RedirectTool(WriteTool):
         if clash.exists():
             msg = f"There is already a redirect from {redirect.old_path} for this site (id {clash.first().pk})."
             raise ToolError(msg)
+        target = None if redirect.redirect_page else _local_path(redirect.redirect_link)
+        if target:
+            # The middleware only redirects paths that 404, so a link back to the old path never ends.
+            back = model.objects.filter(old_path=target, redirect_page__isnull=True).exclude(pk=redirect.pk)
+            if target == redirect.old_path or any(_local_path(r.redirect_link) == redirect.old_path for r in back):
+                msg = f"{redirect.redirect_link} leads back to {redirect.old_path}: the redirect would loop."
+                raise ToolError(msg)
         try:
             redirect.full_clean(validate_unique=False)
         except ValidationError as exc:
