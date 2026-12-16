@@ -57,6 +57,10 @@ class BulkTool(WriteTool):
     def removed_count(self, items):
         return len(items)
 
+    def frozen(self, context, obj, arguments):
+        """What about ``obj`` the card is based on and must not change before it is confirmed; None if nothing."""
+        return None
+
     def describe_action(self, arguments):
         return str(arguments["action"])
 
@@ -112,11 +116,16 @@ class BulkTool(WriteTool):
         warnings = []
         if deleting:
             warnings.append(_("Deleting is permanent: Wagtail has no recycle bin."))
+        state = {"ids": sorted(o.pk for o in items)}
+        frozen = {str(o.pk): self.frozen(context, o, arguments) for o in items}
+        frozen = {pk: value for pk, value in frozen.items() if value is not None}
+        if frozen:
+            state["frozen"] = frozen
         return Prepared(
             title=_("%(action)s: %(count)s items") % {"action": self.describe_action(arguments), "count": len(items)},
             rows=rows,
             warnings=warnings,
-            state={"ids": sorted(o.pk for o in items)},
+            state=state,
             danger=deleting,
             confirm_count=count if deleting else 0,
         )
@@ -130,6 +139,10 @@ class BulkTool(WriteTool):
             reason = self.skip_reason(context, obj, arguments)
             if reason:
                 raise ToolError(_("“%(item)s” can no longer be changed: %(reason)s") % {"item": obj, "reason": reason})
+            expected = (state.get("frozen") or {}).get(str(obj.pk))
+            if expected is not None and self.frozen(context, obj, arguments) != expected:
+                msg = _("“%(item)s” changed since this card was made. Ask the assistant again.") % {"item": obj}
+                raise ToolError(msg)
         done = 0
         for obj in items:
             if self.apply_item(context, obj, arguments) is not False:
@@ -239,6 +252,12 @@ class BulkPages(BulkTool):
 
     def removed_count(self, items):
         return sum(1 + p.get_descendants().count() for p in items)
+
+    def frozen(self, context, page, arguments):
+        if arguments["action"] == "delete":
+            # Its child pages are deleted with it: exactly those the card counted.
+            return sorted(page.get_descendants().values_list("pk", flat=True))
+        return None
 
     def describe_action(self, arguments):
         labels = {

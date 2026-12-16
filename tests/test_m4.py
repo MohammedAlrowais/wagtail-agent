@@ -190,6 +190,18 @@ def test_bulk_stale_list_fails(superuser, news, context_for):
         tool.apply(context, arguments, prepared.state)
 
 
+def test_bulk_delete_refuses_child_pages_added_after_the_card(superuser, news_index, news, context_for):
+    context = context_for(superuser)
+    tool = all_tools()["bulk_pages"]
+    arguments = {"action": "delete", "ids": [news_index.pk]}
+    prepared = tool.prepare(context, **arguments)
+    assert prepared.confirm_count == 4
+    news_index.add_child(instance=NewsPage(title="Late", date=datetime.date(2026, 1, 1), intro="x"))
+    with pytest.raises(ToolError, match="changed since"):
+        tool.apply(context, arguments, prepared.state)
+    assert NewsPage.objects.count() == 4
+
+
 def test_bulk_users_skip_yourself_and_superusers(superuser, editor, context_for, django_user_model):
     manager = django_user_model.objects.create_user("manager", "m@example.com", "pw")
     manager.user_permissions.add(*Permission.objects.filter(codename__in=["change_user", "access_admin"]))
