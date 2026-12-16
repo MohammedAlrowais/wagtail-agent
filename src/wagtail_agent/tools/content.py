@@ -31,7 +31,7 @@ from .base import ToolError
 
 # "[confirm: what is missing]", however it is cased or spaced.
 CONFIRM_RE = re.compile(r"\[\s*confirm\s*:\s*([^\[\]]{1,500}?)\s*\]", re.IGNORECASE)
-LINK = re.compile(r'<a\s+([^>]*?)href="(page|document):(\d+)"([^>]*)>', re.IGNORECASE)
+LINK = re.compile(r"""<a\s+([^>]*?)href=(["'])(page|document):(\d+)\2([^>]*)>""", re.IGNORECASE)
 
 
 class ContentErrors(ToolError):
@@ -54,18 +54,18 @@ def clean_rich_text(html, features, context, path, errors):
         return ""
 
     def link(match):
-        kind, ref = match.group(2), int(match.group(3))
+        kind, ref = match.group(3), int(match.group(4))
         if kind == "page":
             if not Page.objects.filter(pk=ref).exists():
                 errors.append(f"{path}: there is no page with id {ref}")
-            return f'<a {match.group(1)}linktype="page" id="{ref}"{match.group(4)}>'
+            return f'<a {match.group(1)}linktype="page" id="{ref}"{match.group(5)}>'
         from .read import _media_policy  # noqa: PLC0415
 
         # As the document chooser: only documents the user may choose.
         documents = _media_policy("document").instances_user_has_any_permission_for(context.user, ["choose"])
         if not documents.filter(pk=ref).exists():
             errors.append(f"{path}: there is no document with id {ref} that you can use")
-        return f'<a {match.group(1)}linktype="document" id="{ref}"{match.group(4)}>'
+        return f'<a {match.group(1)}linktype="document" id="{ref}"{match.group(5)}>'
 
     html = well_formed(LINK.sub(link, html))
     converter = ContentstateConverter(features)

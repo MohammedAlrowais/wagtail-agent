@@ -170,6 +170,16 @@ def test_references_to_a_page_type_resolve_to_that_type(superuser, news, news_in
     assert errors == [f"fields.index: there is no news index page with id {news[0].pk} that you can use"]
 
 
+def test_rich_text_page_links_may_use_single_quotes(superuser, news_index, context_for):
+    from wagtail_agent.tools import content
+
+    errors = []
+    html = f"<p><a href='page:{news_index.pk}'>all news</a></p>"
+    stored = content.clean_rich_text(html, ["link"], context_for(superuser), "fields.body", errors)
+    assert f'<a linktype="page" id="{news_index.pk}">all news</a>' in stored
+    assert errors == []
+
+
 def test_rich_text_links_only_documents_the_user_may_choose(editor, superuser, news_index, context_for):
     private = Collection.get_first_root_node().add_child(name="HR private")
     document = get_document_model()(title="Salaries", collection=private)
