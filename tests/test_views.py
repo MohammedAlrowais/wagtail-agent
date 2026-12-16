@@ -101,6 +101,10 @@ def test_activity_filters(client, superuser, editor, home):
     assert [e.tool for e in response.context["page"].object_list] == ["list_users"]
     response = client.get(reverse("wagtail_agent_activity"), {"user": editor.pk})
     assert [e.tool for e in response.context["page"].object_list] == ["search_pages"]
+    # A field that isn't valid is shown with its error; the others still filter.
+    response = client.get(reverse("wagtail_agent_activity"), {"tool": "list_users", "date_from": "16/12/2026"})
+    assert [e.tool for e in response.context["page"].object_list] == ["list_users"]
+    assert response.context["form"].errors["date_from"]
 
 
 def test_settings_show_values_fixed_in_settings(client, superuser, home, settings):

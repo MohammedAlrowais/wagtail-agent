@@ -87,8 +87,9 @@ class ActivityFilterForm(forms.Form):
         self.fields["tool"].choices = [("", _("All")), *[(t, t) for t in tools]]
 
     def filter(self, entries):
-        if not self.is_valid():
+        if not self.is_bound:
             return entries
+        self.is_valid()  # a field that isn't valid is left out of cleaned_data and shows its error
         data = self.cleaned_data
         if data.get("user"):
             entries = entries.filter(user=data["user"])
