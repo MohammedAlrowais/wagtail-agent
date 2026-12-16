@@ -7,6 +7,7 @@ so the model can fix all of them in one go.
 import datetime
 import re
 from html import escape
+from html import unescape
 from html.parser import HTMLParser
 
 from django.conf import settings
@@ -28,7 +29,8 @@ from wagtail.rich_text import features as feature_registry
 from . import schema
 from .base import ToolError
 
-CONFIRM_MARKER = "[confirm:"
+# "[confirm: what is missing]", however it is cased or spaced.
+CONFIRM_RE = re.compile(r"\[\s*confirm\s*:\s*([^\[\]]{1,500}?)\s*\]", re.IGNORECASE)
 LINK = re.compile(r'<a\s+([^>]*?)href="(page|document):(\d+)"([^>]*)>', re.IGNORECASE)
 
 
@@ -458,7 +460,8 @@ def unique_slug(title, parent, exclude_id=None):
 
 def has_confirm_marker(value):
     if isinstance(value, str):
-        return CONFIRM_MARKER in value
+        # Also as stored: rich text turns "&#91;confirm: …]" into "[confirm: …]".
+        return bool(CONFIRM_RE.search(value) or CONFIRM_RE.search(unescape(value)))
     if isinstance(value, dict):
         return any(has_confirm_marker(v) for v in value.values())
     if isinstance(value, list | tuple):

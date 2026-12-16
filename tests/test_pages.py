@@ -181,6 +181,30 @@ def test_confirm_markers_block_publishing(superuser, news_index, context_for):
     assert any("[confirm" in str(w) for w in prepared.warnings)
 
 
+@pytest.mark.parametrize(
+    ("field", "marker"),
+    [
+        ("intro", "Opens at [Confirm: time]"),
+        ("intro", "Opens at [CONFIRM: time]"),
+        ("intro", "Opens at [ confirm : time ]"),
+        ("body", "<p>Opens at &#91;confirm: time]</p>"),
+    ],
+)
+def test_confirm_markers_are_found_however_written(superuser, news_index, context_for, field, marker):
+    fields = news_fields(news_index, **{field: marker})
+    with pytest.raises(ToolError, match="confirm"):
+        all_tools()["create_page"].prepare(
+            context_for(superuser), page_type="testapp.NewsPage", fields=fields, publish=True
+        )
+
+
+def test_copies_with_a_confirm_marker_in_the_title_are_not_published(superuser, news, context_for):
+    with pytest.raises(ToolError, match="confirm"):
+        all_tools()["copy_page"].prepare(
+            context_for(superuser), page_id=news[0].pk, new_title="Fair [confirm: year]", publish_copies=True
+        )
+
+
 # --- publishing ---------------------------------------------------------------------------
 
 

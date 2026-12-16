@@ -596,6 +596,9 @@ class CopyPage(WriteTool):
         if arguments.get("publish_copies") and not target.permissions_for_user(context.user).can_publish_subpage():
             msg = "You may not publish pages there; copy without publish_copies."
             raise ToolError(msg)
+        if arguments.get("publish_copies") and content.has_confirm_marker(arguments["new_title"]):
+            msg = "The new title still has a [confirm: …] marker, so the copy can't be published."
+            raise ToolError(msg)
         slug = arguments.get("new_slug") or content.unique_slug(arguments["new_title"], target)
         if target.get_children().filter(slug=slug).exists():
             msg = f"The slug {slug!r} is already used under “{target.title}”."
