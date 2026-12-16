@@ -114,8 +114,9 @@ SDK also accepts `ANTHROPIC_API_KEY`.
 
 ### Uploads and email
 
-Files dropped into the chat are kept until a card uses them. To delete old ones,
-run this command daily (with cron, for example):
+Files dropped into the chat are kept until a card uses them. To delete old ones
+(those a card waiting for confirmation uses are kept), run this command daily
+(with cron, for example):
 
 ```bash
 python manage.py wagtail_agent_cleanup

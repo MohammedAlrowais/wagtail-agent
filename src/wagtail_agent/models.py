@@ -208,7 +208,7 @@ class UsageRecord(models.Model):
 class AgentUpload(models.Model):
     """A file dropped into the chat, kept until a card turns it into an image or document.
 
-    Unused uploads are removed by ``manage.py wagtail_agent_cleanup`` after a day.
+    ``manage.py wagtail_agent_cleanup`` removes uploads after a day, except those a waiting card uses.
     """
 
     class Kind(models.TextChoices):

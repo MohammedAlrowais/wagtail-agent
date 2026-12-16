@@ -97,6 +97,17 @@ def test_cleanup_deletes_old_uploads_and_their_files(editor):
     assert not os.path.exists(path)
 
 
+def test_cleanup_keeps_uploads_a_waiting_card_uses(superuser, news, context_for):
+    context = context_for(superuser)
+    used = uploads.save_upload(superuser, png())
+    uploads.save_upload(superuser, png())  # not used by any card
+    proposal = card(context, {"name": "create_image", "arguments": {"upload": f"upload:{used.pk}", "title": "Fair"}})
+    AgentUpload.objects.update(created_at=timezone.now() - timedelta(hours=30))
+    call_command("wagtail_agent_cleanup", stdout=io.StringIO())
+    assert list(AgentUpload.objects.values_list("pk", flat=True)) == [used.pk]
+    assert proposals.apply(context, proposal.pk).status == "confirmed"
+
+
 def test_attached_images_are_shown_to_the_model(client, superuser, home, settings):
     client.force_login(superuser)
     upload_id = client.post(reverse("wagtail_agent_upload"), {"files": [png()]}).json()["uploads"][0]["id"]
