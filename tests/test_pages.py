@@ -193,6 +193,21 @@ def test_pages_you_cannot_edit_cannot_be_submitted_for_moderation(editor, home, 
         all_tools()["publish_page"].prepare(context_for(editor), page_id=home.pk)
 
 
+def test_confirm_does_what_the_card_said_or_nothing(editor, news, context_for):
+    page = news[2]
+    tool = all_tools()["publish_page"]
+    prepared = tool.prepare(context_for(editor), page_id=page.pk)
+    assert prepared.state["mode"] == "submit"
+    GroupPagePermission.objects.create(
+        group=editor.groups.get(), page=page.get_parent(), permission=Permission.objects.get(codename="publish_page")
+    )
+    editor = type(editor).objects.get(pk=editor.pk)
+    with pytest.raises(ToolError, match="permissions changed"):
+        tool.apply(context_for(editor), {"page_id": page.pk}, prepared.state)
+    page.refresh_from_db()
+    assert not page.live
+
+
 def test_publish_page_and_scheduling(superuser, news, context_for):
     context = context_for(superuser)
     tool = all_tools()["publish_page"]

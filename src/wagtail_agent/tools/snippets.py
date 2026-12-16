@@ -23,6 +23,7 @@ from .base import ToolError
 from .base import WriteTool
 from .pages import CONTENT_HELP
 from .pages import CONTENT_PROPERTIES
+from .pages import _check_same_mode
 from .read import _snippet_model
 from .read import _snippet_models
 
@@ -174,6 +175,7 @@ class CreateSnippet(_SnippetTool):
     def apply(self, context, arguments, state):
         model, obj, *_rest = self.build(context, arguments)
         mode = _mode(context, model, obj, state.get("mode") in ("publish", "submit"))
+        _check_same_mode(mode, state)
         outcome = _finish(context, model, obj, mode, created=True)
         return {
             "summary": _("Created “%(title)s”, %(outcome)s.") % {"title": obj, "outcome": outcome},
@@ -257,6 +259,7 @@ class EditSnippet(_SnippetTool):
             raise ToolError(_("The snippet was changed by someone else since this card was made. Ask again."))
         model, current, obj, *_rest = self.build(context, arguments)
         mode = _mode(context, model, current, state.get("mode") in ("publish", "submit"))
+        _check_same_mode(mode, state)
         outcome = _finish(context, model, obj, mode, created=False)
         return {
             "summary": _("Changed “%(title)s”, %(outcome)s.") % {"title": obj, "outcome": outcome},
@@ -322,6 +325,7 @@ class PublishSnippet(_SnippetTool):
         model, obj, mode = self.check(context, arguments)
         if obj.latest_revision_id != state.get("base_revision_id"):
             raise ToolError(_("The snippet was changed by someone else since this card was made. Ask again."))
+        _check_same_mode(mode, state)
         if mode == "publish":
             obj.latest_revision.publish(user=context.user, log_action=True)
             outcome = _("published")

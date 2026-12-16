@@ -100,6 +100,16 @@ def _publish_mode(context, perms, page_for_workflow):
     raise ToolError(msg)
 
 
+def _check_same_mode(mode, state):
+    """The card said publish or submit; refuse to silently do the other."""
+    if state.get("mode", mode) != mode:
+        msg = (
+            f"Your permissions changed since this card was made: it said {state['mode']}, but it would now "
+            f"{mode}. Nothing was changed; ask again."
+        )
+        raise ToolError(msg)
+
+
 def _publish_row(mode, workflow_name=""):
     if mode == "publish":
         return {"label": _("Then"), "value": _("Publish"), "assumed": False}
@@ -338,10 +348,11 @@ class EditPage(WriteTool):
     def apply(self, context, arguments, state):
         page, draft, *_rest = self.build(context, arguments)
         _check_stale(page, state)
-        revision = draft.save_revision(user=context.user, log_action=True)
         mode = state.get("mode", "draft")
         if mode != "draft":
             mode = _publish_mode(context, page.permissions_for_user(context.user), page)
+            _check_same_mode(mode, state)
+        revision = draft.save_revision(user=context.user, log_action=True)
         outcome = _after_save(context, page, revision, mode)
         return {
             "summary": _("Changed “%(title)s”, %(outcome)s.") % {"title": draft.title, "outcome": outcome},
@@ -439,6 +450,7 @@ class PublishPage(WriteTool):
     def apply(self, context, arguments, state):
         page, draft, mode, go_live = self.check(context, arguments)
         _check_stale(page, state)
+        _check_same_mode(mode, state)
         revision = page.latest_revision
         if go_live:
             draft.go_live_at = go_live
