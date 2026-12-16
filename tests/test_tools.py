@@ -1,7 +1,10 @@
 import pytest
 from wagtail import hooks
+from wagtail.models import Page
+from wagtail.models import Site
 
 from tests.testapp.models import Category
+from tests.testapp.models import HomePage
 from tests.testapp.models import NewsPage
 from wagtail_agent.tools import Tool
 from wagtail_agent.tools import ToolError
@@ -127,6 +130,16 @@ def test_site_overview(superuser, news, context_for):
     assert result["sites"][0]["home_page"]["title"] == "Home"
     counts = {t["model"]: t["pages"] for t in result["page_types"]}
     assert counts["testapp.NewsPage"] == 3
+
+
+def test_site_overview_lists_only_sites_the_user_can_explore(superuser, editor, home, context_for):
+    as_editor, as_superuser = context_for(editor), context_for(superuser)
+    intranet = Page.objects.get(depth=1).add_child(instance=HomePage(title="Intranet home", slug="intranet"))
+    Site.objects.create(hostname="intranet.internal", root_page=intranet, site_name="Intranet")
+    names = [s["name"] for s in run(as_editor, "get_site_overview")["sites"]]
+    assert names == ["Test site"]
+    names = [s["name"] for s in run(as_superuser, "get_site_overview")["sites"]]
+    assert names == ["Test site", "Intranet"]
 
 
 def test_validate():

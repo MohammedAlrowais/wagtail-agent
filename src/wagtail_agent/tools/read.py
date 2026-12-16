@@ -60,7 +60,12 @@ class GetSiteOverview(Tool):
     def run(self, context):
         explorable = PagePermissionPolicy().explorable_instances(context.user)
         sites = []
-        for site in Site.objects.select_related("root_page").order_by("-is_default_site", "hostname"):
+        # Only sites whose home page the user could reach in the page explorer.
+        for site in (
+            Site.objects.filter(root_page__in=explorable)
+            .select_related("root_page")
+            .order_by("-is_default_site", "hostname")
+        ):
             sites.append(
                 {
                     "name": site.site_name or site.hostname,
