@@ -242,6 +242,13 @@ def test_confirm_markers_are_found_however_written(superuser, news_index, contex
         )
 
 
+def test_copy_refuses_an_invalid_slug(superuser, news, context_for):
+    with pytest.raises(ToolError, match="new_slug 'Bad Slug!/x'"):
+        all_tools()["copy_page"].prepare(
+            context_for(superuser), page_id=news[0].pk, new_title="Copy", new_slug="Bad Slug!/x"
+        )
+
+
 def test_copies_with_a_confirm_marker_in_the_title_are_not_published(superuser, news, context_for):
     with pytest.raises(ToolError, match="confirm"):
         all_tools()["copy_page"].prepare(

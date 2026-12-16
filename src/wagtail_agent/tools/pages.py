@@ -4,6 +4,9 @@ Every permission is checked twice: when the card is prepared and again when it
 is applied, with the same rules the admin uses for this user.
 """
 
+from django import forms
+from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
@@ -609,6 +612,13 @@ class CopyPage(WriteTool):
             msg = "The new title still has a [confirm: …] marker, so the copy can't be published."
             raise ToolError(msg)
         slug = arguments.get("new_slug") or content.unique_slug(arguments["new_title"], target)
+        # As the admin's copy form.
+        allow_unicode = getattr(settings, "WAGTAIL_ALLOW_UNICODE_SLUGS", True)
+        try:
+            slug = forms.SlugField(allow_unicode=allow_unicode, max_length=255).clean(slug)
+        except ValidationError as exc:
+            msg = f"new_slug {slug!r}: {' '.join(exc.messages)}"
+            raise ToolError(msg) from exc
         if target.get_children().filter(slug=slug).exists():
             msg = f"The slug {slug!r} is already used under “{target.title}”."
             raise ToolError(msg)
