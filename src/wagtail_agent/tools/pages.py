@@ -360,7 +360,7 @@ class EditPage(WriteTool):
 
     def apply(self, context, arguments, state):
         page, draft, *_rest = self.build(context, arguments)
-        _check_stale(page, state)
+        _check_stale(context, page, state)
         mode = state.get("mode", "draft")
         if mode != "draft":
             _check_markers(arguments, True, draft)
@@ -368,6 +368,7 @@ class EditPage(WriteTool):
             _check_same_mode(mode, state)
         revision = draft.save_revision(user=context.user, log_action=True)
         outcome = _after_save(context, page, revision, mode)
+        context.mark_changed(page)
         return {
             "summary": _("Changed “%(title)s”, %(outcome)s.") % {"title": draft.title, "outcome": outcome},
             "object_id": page.pk,
@@ -379,9 +380,9 @@ class EditPage(WriteTool):
         return self.build(context, arguments)[1]
 
 
-def _check_stale(page, state):
+def _check_stale(context, page, state):
     base = state.get("base_revision_id")
-    if base is not None and page.latest_revision_id != base:
+    if base is not None and page.latest_revision_id != base and not context.changed_by_card(page):
         msg = _("The page was changed by someone else since this card was made. Ask the assistant again.")
         raise ToolError(msg)
 
@@ -461,13 +462,14 @@ class PublishPage(WriteTool):
 
     def apply(self, context, arguments, state):
         page, draft, mode, go_live = self.check(context, arguments)
-        _check_stale(page, state)
+        _check_stale(context, page, state)
         _check_same_mode(mode, state)
         revision = page.latest_revision
         if go_live:
             draft.go_live_at = go_live
             revision = draft.save_revision(user=context.user, log_action=True)
         outcome = _after_save(context, page, revision, mode)
+        context.mark_changed(page)
         return {
             "summary": _("“%(title)s” %(outcome)s.") % {"title": page.title, "outcome": outcome},
             "object_id": page.pk,
@@ -715,8 +717,9 @@ class RevertPage(WriteTool):
 
     def apply(self, context, arguments, state):
         page, revision = self.check(context, arguments)
-        _check_stale(page, state)
+        _check_stale(context, page, state)
         RevertToPageRevisionAction(page, revision, user=context.user).execute()
+        context.mark_changed(page)
         return {
             "summary": _("Restored an earlier version of “%(title)s” as a draft.") % {"title": page.title},
             "object_id": page.pk,

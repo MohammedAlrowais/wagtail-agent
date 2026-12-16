@@ -39,6 +39,9 @@ def found(count):
     return _("Found: %(count)s") % {"count": count}
 
 
+CHANGED = "__changed__"
+
+
 class ToolError(Exception):
     """A tool could not do what was asked; the message goes back to the model."""
 
@@ -53,6 +56,17 @@ class AgentContext:
     site: object = None
     # While a card is applied: objects its earlier actions made, e.g. {"upload:7": <Image>}.
     batch: dict = field(default_factory=dict)
+
+    def mark_changed(self, obj):
+        """While a card is applied: one of its actions changed ``obj``."""
+        self.batch.setdefault(CHANGED, set()).add((obj._meta.label_lower, obj.pk))  # noqa: SLF001
+
+    def changed_by_card(self, obj):
+        """An earlier action of the card being applied changed ``obj``.
+
+        Its newer revision is then the card's own, not a change by someone else.
+        """
+        return (obj._meta.label_lower, obj.pk) in self.batch.get(CHANGED, ())  # noqa: SLF001
 
 
 class Tool:

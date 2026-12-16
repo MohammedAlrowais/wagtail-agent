@@ -250,7 +250,7 @@ class EditSnippet(_SnippetTool):
         current = model._default_manager.filter(pk=arguments["id"]).first()  # noqa: SLF001
         if current is None:
             raise ToolError(_("The snippet no longer exists."))
-        stale = (
+        stale = not context.changed_by_card(current) and (
             current.latest_revision_id != state.get("base_revision_id")
             if "base_revision_id" in state
             else _fingerprint(current, model) != state.get("fingerprint")
@@ -261,6 +261,7 @@ class EditSnippet(_SnippetTool):
         mode = _mode(context, model, current, state.get("mode") in ("publish", "submit"))
         _check_same_mode(mode, state)
         outcome = _finish(context, model, obj, mode, created=False)
+        context.mark_changed(current)
         return {
             "summary": _("Changed “%(title)s”, %(outcome)s.") % {"title": obj, "outcome": outcome},
             "object_id": obj.pk,
@@ -323,7 +324,7 @@ class PublishSnippet(_SnippetTool):
 
     def apply(self, context, arguments, state):
         model, obj, mode = self.check(context, arguments)
-        if obj.latest_revision_id != state.get("base_revision_id"):
+        if obj.latest_revision_id != state.get("base_revision_id") and not context.changed_by_card(obj):
             raise ToolError(_("The snippet was changed by someone else since this card was made. Ask again."))
         _check_same_mode(mode, state)
         if mode == "publish":
@@ -332,6 +333,7 @@ class PublishSnippet(_SnippetTool):
         else:
             obj.get_workflow().start(obj, context.user)
             outcome = _("submitted for moderation")
+        context.mark_changed(obj)
         return {
             "summary": _("“%(title)s” %(outcome)s.") % {"title": obj, "outcome": outcome},
             "object_id": obj.pk,

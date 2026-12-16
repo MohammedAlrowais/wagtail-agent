@@ -15,6 +15,7 @@ from wagtail.models import Workflow
 
 from tests.testapp.models import NewsIndexPage
 from tests.testapp.models import NewsPage
+from tests.testapp.models import Person
 from wagtail_agent.agent import proposals
 from wagtail_agent.agent import run_turn
 from wagtail_agent.models import AuditEntry
@@ -459,6 +460,31 @@ def test_changes_of_one_answer_share_a_card_or_none(superuser, news, news_index,
     assert Proposal.objects.count() == 1
     results = context.conversation.messages.filter(role="tool", tool_name="create_page").last()
     assert results.is_error and "another change in this answer failed" in results.content
+
+
+def test_a_card_may_change_the_same_page_twice(superuser, news, context_for):
+    context = context_for(superuser)
+    page = news[2]
+    person = Person.objects.create(name="Ann", live=False)
+    person.save_revision(user=superuser)
+    turn(
+        context,
+        "Edit twice, then publish",
+        {"name": "edit_page", "arguments": {"page_id": page.pk, "fields": {"intro": "New intro"}}},
+        {"name": "edit_page", "arguments": {"page_id": page.pk, "fields": {"title": "New title"}}},
+        {"name": "publish_page", "arguments": {"page_id": page.pk}},
+        {
+            "name": "edit_snippet",
+            "arguments": {"model": "testapp.Person", "id": person.pk, "fields": {"role": "Chair"}},
+        },
+        {"name": "publish_snippet", "arguments": {"model": "testapp.Person", "id": person.pk}},
+    )
+    card = proposals.apply(context, Proposal.objects.get().pk)
+    assert card.status == "confirmed", card.result
+    page = NewsPage.objects.get(pk=page.pk)
+    assert (page.live, page.title, page.intro) == (True, "New title", "New intro")
+    person.refresh_from_db()
+    assert (person.live, person.role) == (True, "Chair")
 
 
 def test_cancel(editor, news_index, context_for):
