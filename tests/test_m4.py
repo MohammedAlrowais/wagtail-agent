@@ -4,6 +4,10 @@ import pytest
 from django.contrib.auth.models import Group
 from django.contrib.auth.models import Permission
 from django.urls import reverse
+from wagtail.images import get_image_model
+from wagtail.images.tests.utils import get_test_image_file
+from wagtail.models import Collection
+from wagtail.models import GroupCollectionPermission
 from wagtail.models import Locale
 from wagtail.models import ReferenceIndex
 
@@ -214,6 +218,25 @@ def test_bulk_snippets_skip_snippets_locked_by_someone_else(superuser, django_us
     locked.refresh_from_db()
     free.refresh_from_db()
     assert free.live and not locked.live
+
+
+def test_bulk_media_lists_only_items_the_user_can_see(django_user_model, home, context_for):
+    root = Collection.get_first_root_node()
+    public, board = root.add_child(name="Public"), root.add_child(name="Board")
+    get_image_model().objects.create(title="Public picture", file=get_test_image_file(), collection=public)
+    get_image_model().objects.create(title="Secret plan", file=get_test_image_file(), collection=board)
+    group = Group.objects.create(name="Public images")
+    for codename in ("change_image", "choose_image"):
+        GroupCollectionPermission.objects.create(
+            group=group, collection=public, permission=Permission.objects.get(codename=codename)
+        )
+    user = django_user_model.objects.create_user("img", "i@example.com", "pw")
+    user.groups.add(group)
+    prepared = all_tools()["bulk_media"].prepare(
+        context_for(user), kind="image", action="add_tags", tags=["x"], filter={"query": "p"}
+    )
+    assert "Public picture" in str(prepared.rows)
+    assert "Secret plan" not in str(prepared.rows)
 
 
 # --- autotranslate -------------------------------------------------------------------------------

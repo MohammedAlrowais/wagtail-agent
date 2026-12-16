@@ -14,8 +14,6 @@ from django.utils.translation import gettext_lazy
 from wagtail.actions.delete_page import DeletePageAction
 from wagtail.actions.move_page import MovePageAction
 from wagtail.actions.unpublish_page import UnpublishPageAction
-from wagtail.documents import get_document_model
-from wagtail.images import get_image_model
 from wagtail.log_actions import log
 from wagtail.models import Collection
 from wagtail.models import DraftStateMixin
@@ -450,8 +448,10 @@ class BulkMedia(BulkTool):
         )
 
     def queryset(self, context, arguments):
-        model = get_image_model() if arguments["kind"] == "image" else get_document_model()
-        qs = model.objects.all()
+        # Only items the user could see in the admin's listing or chooser are listed, even as skipped.
+        qs = _media_policy(arguments["kind"]).instances_user_has_any_permission_for(
+            context.user, ["change", "delete", "choose"]
+        )
         f = arguments.get("filter") or {}
         if f.get("query"):
             qs = qs.filter(title__icontains=f["query"])
