@@ -103,10 +103,7 @@ def apply(context, proposal_id, prompt=""):
             note = f"The user confirmed card #{proposal.pk}, but it failed and nothing was changed: {error}"
             shown = _("You confirmed the change, but it failed.")
         else:
-            lines = "; ".join(
-                f"{r['summary']}" + (f" (id {r['object_id']}, edit: {r['edit_url']})" if r.get("object_id") else "")
-                for r in proposal.result["results"]
-            )
+            lines = "; ".join(_describe_result(r) for r in proposal.result["results"])
             note = f"The user confirmed card #{proposal.pk}. Done: {lines}"
             shown = _("You confirmed the change.")
         Message.objects.create(
@@ -117,6 +114,16 @@ def apply(context, proposal_id, prompt=""):
             raw={"proposal": proposal.pk},
         )
     return proposal
+
+
+def _describe_result(result):
+    """One line for the model about an applied action. Not every tool returns an edit URL."""
+    details = []
+    if result.get("object_id"):
+        details.append(f"id {result['object_id']}")
+    if result.get("edit_url"):
+        details.append(f"edit: {result['edit_url']}")
+    return result["summary"] + (f" ({', '.join(details)})" if details else "")
 
 
 def cancel(context, proposal):

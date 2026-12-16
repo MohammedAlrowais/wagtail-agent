@@ -364,6 +364,16 @@ def test_create_and_edit_groups(superuser, news_index, context_for):
     assert group.permissions.filter(codename="change_category").exists()
 
 
+def test_cards_without_edit_url_can_be_confirmed(superuser, context_for):
+    context = context_for(superuser)
+    proposal = card(context, {"name": "create_group", "arguments": {"name": "Culture"}})
+    proposal = proposals.apply(context, proposal.pk)
+    assert proposal.status == "confirmed", proposal.result
+    group = Group.objects.get(name="Culture")
+    note = context.conversation.messages.filter(raw__proposal=proposal.pk).last().content
+    assert f"id {group.pk}" in note and "edit:" not in note
+
+
 def test_groups_cannot_grant_what_you_do_not_hold(news_index, context_for, django_user_model):
     manager = django_user_model.objects.create_user("manager", "m@example.com", "pw")
     manager.user_permissions.add(*Permission.objects.filter(codename__in=["add_group", "change_group", "access_admin"]))
