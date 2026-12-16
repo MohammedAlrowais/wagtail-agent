@@ -477,6 +477,9 @@ def test_user_rules(superuser, editor, context_for, django_user_model):
         tools["create_users"].prepare(context_for(superuser), users=[{"email": "editor@example.com"}])
     with pytest.raises(ToolError, match="not a valid email"):
         tools["create_users"].prepare(context_for(superuser), users=[{"email": "nope"}])
+    with pytest.raises(ToolError, match="already exists"):
+        tools["edit_user"].prepare(context_for(superuser), user_id=superuser.pk, fields={"email": "EDITOR@example.com"})
+    run(context_for(superuser), "edit_user", user_id=editor.pk, fields={"email": "Editor@example.com"})
     with pytest.raises(ToolError, match="yourself"):
         tools["edit_user"].prepare(context_for(superuser), user_id=superuser.pk, fields={"is_active": False})
 

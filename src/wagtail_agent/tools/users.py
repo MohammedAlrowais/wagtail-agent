@@ -346,6 +346,9 @@ class EditUser(WriteTool):
                     validate_email(value)
                 except ValidationError as exc:
                     raise ToolError(f"{value!r} is not a valid email address.") from exc
+                if user_model.objects.filter(email__iexact=value).exclude(pk=target.pk).exists():
+                    msg = f"A user with {value} already exists."
+                    raise ToolError(msg)
             changes.append((name, getattr(target, name), value))
             setattr(target, name, value)
         add = _groups(context, arguments.get("add_groups"), "add_groups")
