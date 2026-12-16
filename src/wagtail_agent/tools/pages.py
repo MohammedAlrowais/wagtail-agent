@@ -387,7 +387,11 @@ class PublishPage(WriteTool):
         if page.live and not page.has_unpublished_changes and not arguments.get("go_live_at"):
             msg = f"“{page.title}” is already live with no unpublished changes."
             raise ToolError(msg)
-        mode = _publish_mode(context, page.permissions_for_user(context.user), page)
+        perms = page.permissions_for_user(context.user)
+        mode = _publish_mode(context, perms, page)
+        if mode == "submit" and not perms.can_edit():
+            msg = f"You may not edit or publish “{page.title}”, so you can't submit it for moderation."
+            raise ToolError(msg)
         if mode == "submit" and page.workflow_in_progress:
             msg = f"“{page.title}” is already in moderation."
             raise ToolError(msg)

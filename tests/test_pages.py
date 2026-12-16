@@ -186,6 +186,13 @@ def test_editor_without_publish_permission_submits_to_the_workflow(editor, news_
     assert page.workflow_in_progress
 
 
+def test_pages_you_cannot_edit_cannot_be_submitted_for_moderation(editor, home, news_index, context_for):
+    home.title = "Home (draft)"
+    home.save_revision()
+    with pytest.raises(ToolError, match="can't submit it for moderation"):
+        all_tools()["publish_page"].prepare(context_for(editor), page_id=home.pk)
+
+
 def test_publish_page_and_scheduling(superuser, news, context_for):
     context = context_for(superuser)
     tool = all_tools()["publish_page"]
