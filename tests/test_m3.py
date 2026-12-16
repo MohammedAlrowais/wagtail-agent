@@ -602,6 +602,15 @@ def test_redirects(superuser, news, context_for):
     assert all_tools()["search_redirects"].run(context, query="Old")["total"] == 1
 
 
+def test_redirects_are_checked_like_the_admin_form(superuser, home, context_for):
+    context = context_for(superuser)
+    tool = all_tools()["create_redirect"]
+    with pytest.raises(ToolError, match="redirect_link: Ensure this value has at most 255 characters"):
+        tool.prepare(context, old_path="/long", to_url="https://example.com/" + "a" * 400)
+    with pytest.raises(ToolError, match="old_path: Ensure this value has at most 255 characters"):
+        tool.prepare(context, old_path="/" + "a" * 400, to_url="https://example.com")
+
+
 def test_a_failed_invitation_is_told_in_the_chat(
     superuser, context_for, monkeypatch, django_capture_on_commit_callbacks
 ):

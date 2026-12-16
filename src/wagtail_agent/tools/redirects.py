@@ -118,6 +118,10 @@ class _RedirectTool(WriteTool):
         if clash.exists():
             msg = f"There is already a redirect from {redirect.old_path} for this site (id {clash.first().pk})."
             raise ToolError(msg)
+        try:
+            redirect.full_clean(validate_unique=False)
+        except ValidationError as exc:
+            raise ToolError("; ".join(f"{k}: {m}" for k, ms in exc.message_dict.items() for m in ms)) from exc
         return redirect
 
     def rows(self, redirect):
