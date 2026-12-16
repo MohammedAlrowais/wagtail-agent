@@ -218,6 +218,21 @@ def test_edit_changes_only_the_given_fields(editor, news, context_for):
     assert NewsPage.objects.get(pk=page.pk).intro == "About Book fair opens"  # live version untouched
 
 
+def test_edit_cannot_replace_reviewer_comments(superuser, news, context_for):
+    from wagtail.models import Comment
+
+    context = context_for(superuser)
+    page = news[0]
+    Comment.objects.create(page=page, user=superuser, text="Check the date", contentpath="intro")
+    described = all_tools()["describe_model"].run(context, model="testapp.NewsPage")
+    assert "wagtail_admin_comments" not in json.dumps(described, default=str)
+    with pytest.raises(ToolError):
+        all_tools()["edit_page"].prepare(
+            context, page_id=page.pk, fields={"intro": "New"}, child_items={"wagtail_admin_comments": []}
+        )
+    assert Comment.objects.filter(page=page).count() == 1
+
+
 def test_edit_refuses_stale_cards(editor, superuser, news, context_for):
     context = context_for(editor)
     page = news[0]

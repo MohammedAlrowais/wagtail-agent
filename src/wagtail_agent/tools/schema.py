@@ -13,6 +13,7 @@ from wagtail.admin.panels import get_edit_handler
 from wagtail.blocks import StreamValue
 from wagtail.fields import RichTextField
 from wagtail.fields import StreamField
+from wagtail.models import COMMENTS_RELATION_NAME
 from wagtail.models import Page
 from wagtail.models import get_page_models
 from wagtail.rich_text import RichText
@@ -47,7 +48,14 @@ def edit_form_options(model):
         viewset = getattr(model, "snippet_viewset", None)
         handler = viewset.get_edit_handler() if viewset else get_edit_handler(model)
     options = handler.get_form_options()
-    return {"fields": list(options.get("fields") or []), "formsets": options.get("formsets") or {}}
+    # Wagtail's reviewer comments are an inline formset on the page form; the agent must never
+    # replace them (an empty list would delete every comment).
+    formsets = {
+        relation: formset
+        for relation, formset in (options.get("formsets") or {}).items()
+        if relation != COMMENTS_RELATION_NAME
+    }
+    return {"fields": list(options.get("fields") or []), "formsets": formsets}
 
 
 # --- describing --------------------------------------------------------------
