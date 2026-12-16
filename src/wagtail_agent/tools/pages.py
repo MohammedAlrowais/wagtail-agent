@@ -239,6 +239,7 @@ class CreatePage(WriteTool):
             assumed.add("slug")
         content.position_under(page, parent)
         content.validate_instance(page, errors, exclude=["live_revision", "latest_revision"])
+        content.validate_schedule(page, errors)
         content.validate_children(page, relations, errors)
         if errors:
             raise content.ContentErrors(errors)
@@ -320,6 +321,7 @@ class EditPage(WriteTool):
         if not names and not relations:
             errors.append("nothing to change: give `fields` or `child_items`")
         content.validate_instance(draft, errors, exclude=["live_revision", "latest_revision"])
+        content.validate_schedule(draft, errors)
         content.validate_children(draft, relations, errors)
         if errors:
             raise content.ContentErrors(errors)

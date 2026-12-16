@@ -307,6 +307,17 @@ def test_publish_page_and_scheduling(superuser, news, context_for):
         tool.prepare(context, page_id=draft.pk)
 
 
+def test_go_live_and_expiry_dates_are_checked_as_in_the_admin(superuser, news, news_index, context_for):
+    context = context_for(superuser)
+    create = all_tools()["create_page"]
+    fields = news_fields(news_index, expire_at="2020-01-01T09:00")
+    with pytest.raises(ToolError, match=r"fields\.expire_at: Expiry date/time must be in the future"):
+        create.prepare(context, page_type="testapp.NewsPage", fields=fields, publish=True)
+    fields = {"go_live_at": "2099-06-01T09:00", "expire_at": "2099-01-01T09:00"}
+    with pytest.raises(ToolError, match=r"fields\.go_live_at: Go live date/time must be before expiry"):
+        all_tools()["edit_page"].prepare(context, page_id=news[0].pk, fields=fields)
+
+
 def test_a_draft_with_a_future_go_live_date_is_scheduled_not_published(superuser, news, news_index, context_for):
     context = context_for(superuser)
     page = news[2]

@@ -449,6 +449,15 @@ def validate_instance(instance, errors, exclude=(), prefix="fields"):
             errors.extend(f"{where}: {m}" for m in messages)
 
 
+def validate_schedule(instance, errors, prefix="fields"):
+    """The admin form's checks of go_live_at and expire_at, which the model doesn't make."""
+    go_live_at, expire_at = getattr(instance, "go_live_at", None), getattr(instance, "expire_at", None)
+    if go_live_at and expire_at and go_live_at > expire_at:
+        errors.append(f"{prefix}.go_live_at: Go live date/time must be before expiry date/time")
+    if expire_at and expire_at < timezone.now():
+        errors.append(f"{prefix}.expire_at: Expiry date/time must be in the future.")
+
+
 def validate_children(instance, relations, errors):
     for relation in relations:
         for index, child in enumerate(getattr(instance, relation).all()):
