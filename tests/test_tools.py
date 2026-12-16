@@ -77,6 +77,14 @@ def test_get_page_reads_the_latest_draft(superuser, news, context_for):
     assert result["has_unpublished_changes"] is True
 
 
+def test_parent_filter_does_not_tell_hidden_pages_from_missing_ones(editor, home, news_index, context_for):
+    hidden = home.add_child(instance=NewsPage(title="Hidden", slug="hidden", date="2026-12-01", intro="x"))
+    for page_id in (hidden.pk, 999999):
+        with pytest.raises(ToolError, match=f"No page with id {page_id} that you can see"):
+            run(context_for(editor), "search_pages", parent_id=page_id)
+    assert run(context_for(editor), "search_pages", parent_id=news_index.pk)["total"] == 0
+
+
 def test_drafts_and_history_need_edit_or_publish_permission(editor, home, news_index, context_for):
     home.search_description = "SECRET draft description"
     home.save_revision()

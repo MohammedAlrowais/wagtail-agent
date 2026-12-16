@@ -182,10 +182,10 @@ class SearchPages(Tool):
                 msg = f"No page type called {page_type!r}."
                 raise ToolError(msg)
             pages = pages.type(model)
-        if parent_id:
-            parent = Page.objects.filter(pk=parent_id).first()
+        if parent_id is not None:
+            parent = PagePermissionPolicy().explorable_instances(context.user).filter(pk=parent_id).first()
             if parent is None:
-                msg = f"No page with id {parent_id}."
+                msg = f"No page with id {parent_id} that you can see."
                 raise ToolError(msg)
             pages = pages.child_of(parent)
         if status == "live":
