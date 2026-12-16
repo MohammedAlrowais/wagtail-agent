@@ -91,7 +91,7 @@ locked there.
 ```python
 WAGTAIL_AGENT = {
     "PROVIDER": "anthropic",        # anthropic, openai, gemini, groq, openrouter, custom
-    "API_KEY": "...",               # or the WAGTAIL_AGENT_API_KEY environment variable
+    "API_KEY": "...",               # or the WAGTAIL_AGENT_API_KEY environment variable, which wins
     "MODEL": "claude-opus-5-5",
     "BASE_URL": "",                 # "custom" only: an OpenAI-compatible API
     "INSTRUCTIONS": "",             # house style, added to every conversation

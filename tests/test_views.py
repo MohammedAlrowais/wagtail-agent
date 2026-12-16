@@ -238,3 +238,16 @@ def test_a_locked_key_is_never_shown_after_a_test(client, superuser, home, setti
     response = client.post(reverse("wagtail_agent_settings"), {"test": "1", "enabled": "on", "api_key": ""})
     assert response.context["test"]["ok"] is True
     assert "ADMIN-ROW-KEY" not in response.content.decode()
+
+
+def test_the_settings_page_names_the_key_in_use(client, superuser, home, settings, monkeypatch):
+    from wagtail_agent.providers import load_config
+
+    settings.WAGTAIL_AGENT = {"PROVIDER": "openai", "API_KEY": "settings-key"}
+    client.force_login(superuser)
+    assert client.get(reverse("wagtail_agent_settings")).context["key_from_env"] is False
+    monkeypatch.setenv("WAGTAIL_AGENT_API_KEY", "env-key")
+    assert load_config()["api_key"] == "env-key"
+    response = client.get(reverse("wagtail_agent_settings"))
+    assert response.context["key_from_env"] is True
+    assert "WAGTAIL_AGENT_API_KEY</code> environment variable" in response.content.decode()

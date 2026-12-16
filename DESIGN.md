@@ -17,8 +17,8 @@ package (`wagtail-agent`, app `wagtail_agent`) for any Wagtail 6.3+ project.
 - **Providers:** one pattern copied from wagtail-autotranslate: a `PROVIDERS`
   registry (anthropic, openai, gemini, groq, openrouter, custom). Settings come
   from the admin's settings row, then `settings.WAGTAIL_AGENT`, then the
-  `WAGTAIL_AGENT_API_KEY` environment variable. A field set in settings is
-  locked in the admin. The model dropdown loads live from the provider.
+  `WAGTAIL_AGENT_API_KEY` environment variable, each overriding the one before.
+  A field set in settings or the environment is locked in the admin. The model dropdown loads live from the provider.
 - **Two clients, one interface:** `ClaudeClient` uses the `anthropic` SDK with
   native tool use. `ChatClient` uses the OpenAI-style tool calls that OpenAI,
   Gemini, Groq, OpenRouter and custom endpoints share. A `scripted` client

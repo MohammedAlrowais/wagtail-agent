@@ -498,7 +498,7 @@ def agent_settings(request):
                 for key, p in providers.PROVIDERS.items()
                 if p.api != "scripted"
             },
-            "key_from_env": "api_key" in fixed and not conf.user_options().get("API_KEY"),
+            "key_from_env": bool(conf.env(conf.API_KEY_ENV)),  # it wins over settings' API_KEY
             "env_name": conf.API_KEY_ENV,
             "found_models": [list(m) for m in test["models"]] if test else [],
             "has_saved_key": bool(stored.api_key) or "api_key" in fixed,
