@@ -381,11 +381,14 @@ def confirm(request, proposal_id):
         answers = json.loads(request.POST.get("answers") or "{}")
     except ValueError:
         answers = {}
-    if isinstance(answers, dict):
-        proposals.fill(proposal, answers)
     context = _context(request, proposal.conversation)
     last_user = proposal.conversation.messages.filter(role=Message.Role.USER).last()
-    proposal = proposals.apply(context, proposal.pk, prompt=last_user.content if last_user else "")
+    proposal = proposals.apply(
+        context,
+        proposal.pk,
+        prompt=last_user.content if last_user else "",
+        answers=answers if isinstance(answers, dict) else None,
+    )
     if not proposal.applied:  # another request decided the card meanwhile; its turn carries on
         return JsonResponse(
             {"error": _("This card is no longer waiting."), "html": proposals.render_card(proposal, request)},
