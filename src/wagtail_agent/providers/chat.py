@@ -13,6 +13,7 @@ from .base import BaseClient
 from .base import ProviderError
 from .base import TurnResult
 
+DONE = object()  # the stream's end marker, ``data: [DONE]``
 FINISH_REASONS = {"stop": "end", "tool_calls": "tool_use", "length": "max_tokens", "content_filter": "filtered"}
 
 # Models that don't write text: speech, images, embeddings, moderation...
@@ -54,6 +55,9 @@ class ChatClient(BaseClient):
         text, calls, finish, usage = [], {}, None, {}
         with response:
             for data in read_events(response):
+                if data is DONE:
+                    finish = finish or "stop"
+                    break
                 if not isinstance(data, dict):
                     continue
                 if data.get("error"):
@@ -75,6 +79,8 @@ class ChatClient(BaseClient):
                     if choice.get("finish_reason"):
                         finish = choice["finish_reason"]
 
+        if finish is None:  # the connection closed part way through the answer
+            raise ProviderError(_("The AI provider ended the answer unexpectedly."))
         tool_calls = []
         for index in sorted(calls):
             call = calls[index]
@@ -159,13 +165,14 @@ def read_events(response):
 
 
 def sse_events(response):
-    """The JSON objects of a server-sent event stream, until ``data: [DONE]``."""
+    """The JSON objects of a server-sent event stream, then ``DONE`` if it ends with ``data: [DONE]``."""
     for raw_line in response:
         line = raw_line.decode("utf-8", "replace").strip()
         if not line.startswith("data:"):
             continue
         data = line[5:].strip()
         if data == "[DONE]":
+            yield DONE
             return
         try:
             yield json.loads(data)

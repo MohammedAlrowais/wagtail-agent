@@ -230,3 +230,24 @@ def test_chat_client_reads_odd_chunks(monkeypatch):
     monkeypatch.setattr(ChatClient, "request", lambda self, *args, **kwargs: sse({"error": "Rate limit exceeded"}))
     with pytest.raises(ProviderError, match="Rate limit exceeded"):
         list(client.stream("sys", [{"role": "user", "content": "hi"}], []))
+
+
+def test_an_answer_cut_off_without_its_end_is_an_error(monkeypatch):
+    chat = ChatClient({"provider": "custom", "api_key": "k", "model": "m", "base_url": "https://x/v1"})
+    cut = io.BytesIO(b'data: {"choices": [{"delta": {"content": "The answer is"}}]}\n\n')
+    monkeypatch.setattr(ChatClient, "request", lambda self, *args, **kwargs: cut)
+    with pytest.raises(ProviderError, match="ended the answer unexpectedly"):
+        list(chat.stream("sys", [{"role": "user", "content": "hi"}], []))
+
+    message = SimpleNamespace(
+        content=[Block(type="text", text="Hi there")],
+        stop_reason=None,
+        model="claude-opus-5-5",
+        usage=SimpleNamespace(
+            input_tokens=1, output_tokens=1, cache_read_input_tokens=0, cache_creation_input_tokens=0
+        ),
+    )
+    claude = ClaudeClient({"provider": "anthropic", "api_key": "k", "model": "claude-opus-5-5", "base_url": ""})
+    monkeypatch.setattr(claude.client.beta.messages, "stream", lambda **kwargs: FakeStream(message))
+    with pytest.raises(ProviderError, match="ended the answer unexpectedly"):
+        list(claude.stream("sys", [{"role": "user", "content": "hi"}], []))

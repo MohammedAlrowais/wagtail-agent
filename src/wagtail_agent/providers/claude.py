@@ -98,6 +98,8 @@ class ClaudeClient(BaseClient):
                 if attempts > JSON_RETRIES:
                     msg = _("The model sent an unreadable tool call. Try again.")
                     raise ProviderError(msg) from exc
+        if message.stop_reason is None:  # the connection closed part way through the answer
+            raise ProviderError(_("The AI provider ended the answer unexpectedly."))
         yield {"type": "done", "result": self._result(message, model)}
 
     def _result(self, message, model):
