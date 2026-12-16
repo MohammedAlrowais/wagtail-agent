@@ -71,7 +71,7 @@ class ChatClient(BaseClient):
                         text.append(delta["content"])
                         yield {"type": "text", "text": delta["content"]}
                     for part in delta.get("tool_calls") or []:
-                        call = calls.setdefault(part.get("index", 0), {"id": "", "name": "", "arguments": ""})
+                        call = calls.setdefault(call_index(calls, part), {"id": "", "name": "", "arguments": ""})
                         call["id"] = part.get("id") or call["id"]
                         function = part.get("function") or {}
                         call["name"] = function.get("name") or call["name"]
@@ -119,6 +119,18 @@ class ChatClient(BaseClient):
             name = item.get("name") or model_id
             models.append((model_id, name if name == model_id else f"{name} ({model_id})"))
         return sorted(set(models), key=lambda m: m[1].lower())
+
+
+def call_index(calls, part):
+    """Which call a streamed tool-call part belongs to: by ``index``, or by ``id`` for APIs that send none."""
+    if part.get("index") is not None:
+        return part["index"]
+    for index, call in calls.items():
+        if part.get("id") and call["id"] == part["id"]:
+            return index
+    if part.get("id") or not calls:
+        return max(calls, default=-1) + 1  # a new call
+    return max(calls)  # more of the last call
 
 
 def to_chat(system, messages):

@@ -251,3 +251,27 @@ def test_an_answer_cut_off_without_its_end_is_an_error(monkeypatch):
     monkeypatch.setattr(claude.client.beta.messages, "stream", lambda **kwargs: FakeStream(message))
     with pytest.raises(ProviderError, match="ended the answer unexpectedly"):
         list(claude.stream("sys", [{"role": "user", "content": "hi"}], []))
+
+
+def test_chat_client_reads_parallel_tool_calls_without_index(monkeypatch):
+    def part(call_id, arguments):
+        return {
+            "choices": [{"delta": {"tool_calls": [{"id": call_id, "function": {"name": "get_page", **arguments}}]}}]
+        }
+
+    monkeypatch.setattr(
+        ChatClient,
+        "request",
+        lambda self, *args, **kwargs: sse(
+            part("a", {"arguments": '{"page_id": 1}'}),
+            part("b", {"arguments": '{"page_'}),
+            {"choices": [{"delta": {"tool_calls": [{"function": {"arguments": 'id": 2}'}}]}}]},
+            {"choices": [{"delta": {}, "finish_reason": "tool_calls"}]},
+        ),
+    )
+    client = ChatClient({"provider": "gemini", "api_key": "k", "model": "m", "base_url": "https://x/v1"})
+    result = list(client.stream("sys", [{"role": "user", "content": "hi"}], []))[-1]["result"]
+    assert result.tool_calls == [
+        {"id": "a", "name": "get_page", "arguments": {"page_id": 1}},
+        {"id": "b", "name": "get_page", "arguments": {"page_id": 2}},
+    ]
