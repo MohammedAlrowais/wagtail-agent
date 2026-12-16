@@ -68,6 +68,17 @@ def _outcome(results):
     return "; ".join(lines)
 
 
+def _summary(title, results):
+    """The result line of a confirmed translation. Fails the card when no language could be translated."""
+    values = {"title": title, "outcome": _outcome(results)}
+    failed = [result for _locale, result in results if getattr(result, "status", "") == "failed"]
+    if len(failed) == len(results):
+        raise ToolError(_("Translating “%(title)s” failed: %(outcome)s.") % values)
+    if failed:
+        return _("Translated “%(title)s”, but not into every language: %(outcome)s.") % values
+    return _("Translated “%(title)s”: %(outcome)s.") % values
+
+
 TRANSLATE_PROPERTIES = {
     "locales": {
         "type": "array",
@@ -181,10 +192,7 @@ class TranslatePage(WriteTool):
             (locale, service.translate_object(page, locale, user=context.user, publish=arguments.get("publish")))
             for locale in targets
         ]
-        return {
-            "summary": _("Translated “%(title)s”: %(outcome)s.") % {"title": page.title, "outcome": _outcome(results)},
-            "object_id": page.pk,
-        }
+        return {"summary": _summary(page.title, results), "object_id": page.pk}
 
 
 class TranslateSnippet(WriteTool):
@@ -249,7 +257,7 @@ class TranslateSnippet(WriteTool):
         results = [
             (locale, service.translate_object(obj, locale, user=context.user, publish=publish)) for locale in targets
         ]
-        return {"summary": _("Translated “%(title)s”: %(outcome)s.") % {"title": obj, "outcome": _outcome(results)}}
+        return {"summary": _summary(obj, results)}
 
 
 TRANSLATE_TOOLS = [TranslatePage, TranslateSnippet]

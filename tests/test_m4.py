@@ -447,3 +447,28 @@ def test_the_translation_cap_covers_all_translations_of_a_card(
     calls = [{"id": f"t{p.pk}", "name": "translate_page", "arguments": {"page_id": p.pk}} for p in news[:2]]
     assert card(context, *calls) is None  # 2 translations in all: no card
     assert context.conversation.messages.filter(role="tool", content__contains="at most 1 can run").count() == 2
+
+
+def test_a_translation_that_fails_everywhere_fails_the_card(superuser, home, news_index, news, context_for):
+    from wagtail_agent.agent import proposals
+
+    arabic = _arabic_tree(home, news_index)
+    context = context_for(superuser)
+    proposal = card(context, {"id": "t", "name": "translate_page", "arguments": {"page_id": news[0].pk}})
+    with mock.patch("wagtail_autotranslate.service._translate", side_effect=RuntimeError("engine quota exceeded")):
+        proposal = proposals.apply(context, proposal.pk)
+    assert proposal.status == Proposal.Status.FAILED
+    assert "engine quota exceeded" in proposal.result["error"]
+    assert AuditEntry.objects.get(tool="translate_page").ok is False
+    assert news[0].get_translation_or_none(arabic) is None
+
+
+def test_a_partly_failed_translation_says_so():
+    from wagtail_agent.tools.translate import _summary
+
+    done, failed = mock.Mock(status="done", message=""), mock.Mock(status="failed", message="quota")
+    english, arabic = mock.Mock(), mock.Mock()
+    english.get_display_name.return_value, arabic.get_display_name.return_value = "English", "Arabic"
+    summary = _summary("Fair", [(english, done), (arabic, failed)])
+    assert summary.startswith("Translated “Fair”, but not into every language:")
+    assert "Arabic: failed (quota)" in summary
