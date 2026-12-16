@@ -19,6 +19,7 @@ from wagtail.models import Collection
 from wagtail.models import DraftStateMixin
 from wagtail.models import LockableMixin
 from wagtail.models import Page
+from wagtail.models import RevisionMixin
 from wagtail.models import Site
 from wagtail.permission_policies import ModelPermissionPolicy
 from wagtail.permission_policies.pages import PagePermissionPolicy
@@ -132,6 +133,7 @@ class BulkTool(WriteTool):
 
     def apply(self, context, arguments, state):
         ids = state.get("ids") or []
+        deleting = arguments["action"] in self.deleting
         items = list(self.queryset(context, arguments).filter(pk__in=ids))
         if len(items) != len(ids):
             raise ToolError(_("Some items changed or disappeared since this card was made. Ask the assistant again."))
@@ -140,18 +142,25 @@ class BulkTool(WriteTool):
             if reason:
                 raise ToolError(_("“%(item)s” can no longer be changed: %(reason)s") % {"item": obj, "reason": reason})
             expected = (state.get("frozen") or {}).get(str(obj.pk))
-            if expected is not None and self.frozen(context, obj, arguments) != expected:
+            # A newer revision made by an earlier action of this card is the card's own.
+            own = not deleting and context.changed_by_card(obj)
+            if expected is not None and not own and self.frozen(context, obj, arguments) != expected:
                 msg = _("“%(item)s” changed since this card was made. Ask the assistant again.") % {"item": obj}
                 raise ToolError(msg)
         done = 0
         for obj in items:
             if self.apply_item(context, obj, arguments) is not False:
                 done += 1
+            if not deleting:
+                context.mark_changed(obj)
         return {
             "summary": _("%(action)s: done for %(count)s items.")
             % {"action": self.describe_action(arguments), "count": done}
         }
 
+
+# Actions that publish the latest revision or save a new one on top of it.
+REVISED = ("publish", "set_fields", "add_tags", "remove_tags")
 
 SELECT_PROPERTIES = {
     "ids": {"type": "array", "items": {"type": "integer"}, "description": "Exact items; or use filter."},
@@ -257,6 +266,9 @@ class BulkPages(BulkTool):
         if arguments["action"] == "delete":
             # Its child pages are deleted with it: exactly those the card counted.
             return sorted(page.get_descendants().values_list("pk", flat=True))
+        if arguments["action"] in REVISED:
+            # The latest revision is what gets published or built on.
+            return page.latest_revision_id or 0
         return None
 
     def describe_action(self, arguments):
@@ -389,6 +401,11 @@ class BulkSnippets(BulkTool):
         return str(
             {"publish": _("Publish"), "delete": _("Delete"), "set_fields": _("Change fields")}[arguments["action"]]
         )
+
+    def frozen(self, context, obj, arguments):
+        if arguments["action"] in REVISED and isinstance(obj, RevisionMixin):
+            return obj.latest_revision_id or 0
+        return None
 
     def skip_reason(self, context, obj, arguments):
         policy = ModelPermissionPolicy(type(obj))

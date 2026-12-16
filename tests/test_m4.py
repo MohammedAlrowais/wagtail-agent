@@ -202,6 +202,19 @@ def test_bulk_delete_refuses_child_pages_added_after_the_card(superuser, news_in
     assert NewsPage.objects.count() == 4
 
 
+def test_bulk_publish_refuses_content_edited_after_the_card(superuser, news, context_for):
+    context = context_for(superuser)
+    tool = all_tools()["bulk_pages"]
+    arguments = {"action": "publish", "ids": [news[2].pk]}
+    prepared = tool.prepare(context, **arguments)
+    page = NewsPage.objects.get(pk=news[2].pk)
+    page.intro = "Edited later by someone else"
+    page.save_revision()
+    with pytest.raises(ToolError, match="changed since"):
+        tool.apply(context, arguments, prepared.state)
+    assert not NewsPage.objects.get(pk=news[2].pk).live
+
+
 def test_bulk_users_skip_yourself_and_superusers(superuser, editor, context_for, django_user_model):
     manager = django_user_model.objects.create_user("manager", "m@example.com", "pw")
     manager.user_permissions.add(*Permission.objects.filter(codename__in=["change_user", "access_admin"]))
