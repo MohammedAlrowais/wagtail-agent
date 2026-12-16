@@ -17,13 +17,14 @@ from ..models import Message
 from ..models import Proposal
 from ..tools import ToolError
 from ..tools import all_tools
+from ..tools.content import CONFIRM_RE
 from . import uploads
 
 logger = logging.getLogger(__name__)
 
 MAKES_FILES = ("create_image", "create_document")
 # "[confirm: what is missing]", as the agent writes it for a fact it doesn't have.
-MARKER = re.compile(r"\[\s*confirm\s*:\s*([^\[\]]{1,500}?)\s*\]", re.IGNORECASE)
+MARKER = CONFIRM_RE
 HTML_TAG = re.compile(r"<[a-zA-Z/]")
 MAX_ANSWER = 2000
 

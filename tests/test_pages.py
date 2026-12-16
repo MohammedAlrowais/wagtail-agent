@@ -243,6 +243,7 @@ def test_confirm_markers_block_publishing(superuser, news_index, context_for):
         ("intro", "Opens at [CONFIRM: time]"),
         ("intro", "Opens at [ confirm : time ]"),
         ("body", "<p>Opens at &#91;confirm: time]</p>"),
+        ("intro", "Opens at [confirm: time, no closing bracket"),
     ],
 )
 def test_confirm_markers_are_found_however_written(superuser, news_index, context_for, field, marker):

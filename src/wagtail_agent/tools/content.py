@@ -31,6 +31,8 @@ from .base import ToolError
 
 # "[confirm: what is missing]", however it is cased or spaced.
 CONFIRM_RE = re.compile(r"\[\s*confirm\s*:\s*([^\[\]]{1,500}?)\s*\]", re.IGNORECASE)
+# Enough to block publishing, even when the closing bracket is missing.
+CONFIRM_START = re.compile(r"\[\s*confirm\s*:", re.IGNORECASE)
 LINK = re.compile(r"""<a\s+([^>]*?)href=(["'])(page|document):(\d+)\2([^>]*)>""", re.IGNORECASE)
 
 
@@ -496,7 +498,7 @@ def unique_slug(title, parent, exclude_id=None):
 def has_confirm_marker(value):
     if isinstance(value, str):
         # Also as stored: rich text turns "&#91;confirm: …]" into "[confirm: …]".
-        return bool(CONFIRM_RE.search(value) or CONFIRM_RE.search(unescape(value)))
+        return bool(CONFIRM_START.search(value) or CONFIRM_START.search(unescape(value)))
     if isinstance(value, dict):
         return any(has_confirm_marker(v) for v in value.values())
     if isinstance(value, list | tuple):
