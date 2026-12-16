@@ -120,14 +120,16 @@ def _publish_row(mode, workflow_name=""):
     }
 
 
-def _check_markers(arguments, publishing):
-    if content.has_confirm_marker(arguments) and publishing:
+def _check_markers(arguments, publishing, page):
+    """``page`` is the page as it will be saved: markers kept from an earlier draft count too."""
+    marked = content.has_confirm_marker(arguments) or content.has_confirm_marker(schema.serialize(page))
+    if marked and publishing:
         msg = (
             "The content still has [confirm: …] markers, so it can't be published. Save it as a draft "
             "(publish=false) and ask the user for the missing facts."
         )
         raise ToolError(msg)
-    if content.has_confirm_marker(arguments):
+    if marked:
         return [_("The content has points marked [confirm: …] for you to check before publishing.")]
     return []
 
@@ -239,7 +241,7 @@ class CreatePage(WriteTool):
     def prepare(self, context, **arguments):
         page, parent, names, relations, assumed = self.build(context, arguments)
         publishing = bool(arguments.get("publish"))
-        warnings = _check_markers(arguments, publishing)
+        warnings = _check_markers(arguments, publishing, page)
         rows = [{"label": _("Under"), "value": f"{parent.title} ({parent.url_path})", "assumed": False}]
         rows += content.rows_for(page, names, relations, assumed)
         mode = "draft"
@@ -321,7 +323,7 @@ class EditPage(WriteTool):
         page, draft, names, relations = self.build(context, arguments)
         assumed = set(arguments.get("assumed_fields") or [])
         publishing = bool(arguments.get("publish"))
-        warnings = _check_markers(arguments, publishing)
+        warnings = _check_markers(arguments, publishing, draft)
         latest = page.latest_revision
         if page.has_unpublished_changes and latest and latest.user_id and latest.user_id != context.user.pk:
             warnings.append(
@@ -350,6 +352,7 @@ class EditPage(WriteTool):
         _check_stale(page, state)
         mode = state.get("mode", "draft")
         if mode != "draft":
+            _check_markers(arguments, True, draft)
             mode = _publish_mode(context, page.permissions_for_user(context.user), page)
             _check_same_mode(mode, state)
         revision = draft.save_revision(user=context.user, log_action=True)

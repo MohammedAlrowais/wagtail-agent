@@ -310,6 +310,22 @@ def test_edit_refuses_stale_cards(editor, superuser, news, context_for):
     assert NewsPage.objects.get(pk=page.pk).get_latest_revision_as_object().intro == "Someone else's change"
 
 
+def test_edit_does_not_publish_markers_kept_in_the_draft(superuser, news, context_for):
+    context = context_for(superuser)
+    page = news[0]
+    page.intro = "Opens at [confirm: time]"
+    page.save_revision(user=superuser)
+    tool = all_tools()["edit_page"]
+    arguments = {"page_id": page.pk, "fields": {"title": "Book fair opens!"}, "publish": True}
+    with pytest.raises(ToolError, match="confirm"):
+        tool.prepare(context, **arguments)
+    prepared = tool.prepare(context, **{**arguments, "publish": False})
+    assert any("[confirm" in str(w) for w in prepared.warnings)
+    with pytest.raises(ToolError, match="confirm"):
+        tool.apply(context, arguments, {**prepared.state, "mode": "publish"})
+    assert NewsPage.objects.get(pk=page.pk).intro == "About Book fair opens"
+
+
 def test_locked_pages_cannot_be_edited(editor, superuser, news, context_for):
     page = news[0]
     page.locked, page.locked_by = True, superuser
