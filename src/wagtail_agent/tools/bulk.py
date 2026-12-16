@@ -430,7 +430,8 @@ class BulkSnippets(BulkTool):
     def apply_item(self, context, obj, arguments):
         action = arguments["action"]
         if action == "publish":
-            obj.latest_revision.publish(user=context.user, log_action=True)
+            revision = obj.latest_revision or obj.save_revision(user=context.user)
+            revision.publish(user=context.user, log_action=True)
         elif action == "delete":
             log(instance=obj, action="wagtail.delete", user=context.user)
             obj.delete()

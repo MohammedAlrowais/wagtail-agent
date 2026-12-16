@@ -242,6 +242,14 @@ def test_bulk_snippets_publish(superuser, context_for):
     assert Person.objects.filter(live=True).count() == 2
 
 
+def test_bulk_snippets_publish_a_draft_without_revisions(superuser, context_for):
+    person = Person(name="Imported", live=False)
+    person.save()  # e.g. from a fixture: no revision yet
+    run(context_for(superuser), "bulk_snippets", model="testapp.Person", action="publish", ids=[person.pk])
+    person.refresh_from_db()
+    assert person.live and person.live_revision is not None
+
+
 def test_bulk_snippets_skip_snippets_locked_by_someone_else(superuser, django_user_model, context_for):
     manager = django_user_model.objects.create_user("pm", "pm@example.com", "pw")
     manager.user_permissions.add(*Permission.objects.filter(codename__in=["change_person", "publish_person"]))
