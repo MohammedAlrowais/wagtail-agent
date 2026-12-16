@@ -1,3 +1,4 @@
+import base64
 import io
 from datetime import timedelta
 from unittest import mock
@@ -145,6 +146,17 @@ def test_attached_images_are_shown_to_the_model(client, superuser, home, setting
 
     history = build_history(Conversation.objects.get())
     assert "images" not in history[0]
+
+
+def test_transparent_images_are_shown_to_the_model_on_white(editor):
+    logo = PILImage.new("RGBA", (200, 100), (0, 0, 0, 0))
+    logo.paste((0, 0, 0, 255), (50, 25, 150, 75))  # a black logo on a transparent background
+    out = io.BytesIO()
+    logo.save(out, format="PNG")
+    upload = uploads.save_upload(editor, SimpleUploadedFile("logo.png", out.getvalue()))
+    _media_type, data = uploads.model_image(upload)
+    seen = PILImage.open(io.BytesIO(base64.b64decode(data))).convert("L")
+    assert seen.getpixel((5, 5)) > 240 and seen.getpixel((100, 50)) < 15
 
 
 def test_someone_elses_upload_cannot_be_attached(client, editor, superuser, home):

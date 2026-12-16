@@ -100,7 +100,13 @@ def model_image(upload):
 
         with upload.file.open("rb") as handle, Image.open(handle) as image:
             image.thumbnail((MODEL_IMAGE_SIZE, MODEL_IMAGE_SIZE))
-            if image.mode not in ("RGB", "L"):
+            if image.mode in ("RGBA", "LA", "PA") or "transparency" in image.info:
+                # JPEG has no transparency: show it as white, not black, so a dark logo stays visible.
+                image = image.convert("RGBA")
+                background = Image.new("RGB", image.size, "white")
+                background.paste(image, mask=image.getchannel("A"))
+                image = background
+            elif image.mode not in ("RGB", "L"):
                 image = image.convert("RGB")
             out = io.BytesIO()
             image.save(out, format="JPEG", quality=85)
