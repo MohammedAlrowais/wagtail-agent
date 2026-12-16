@@ -1,0 +1,58 @@
+{% extends "wagtailadmin/base.html" %}
+{% load i18n wagtailadmin_tags %}
+{% block titletag %}{{ page_title }}{% endblock %}
+
+{% block content %}
+    {% include "wagtailadmin/shared/header.html" with title=page_title icon="history" %}
+    <div class="nice-padding">
+        <p>{% trans "Every tool the AI agent ran, for whom, and with what result." %}</p>
+        <form method="get" class="wa-activity-filters">
+            {% for field in form %}
+                {% formattedfield field %}
+            {% endfor %}
+            <p><button type="submit" class="button button-small">{% trans "Filter" %}</button>
+                <a class="button button-small button-secondary" href="{% url 'wagtail_agent_activity' %}">{% trans "Clear" %}</a></p>
+        </form>
+
+        {% if page.object_list %}
+            <table class="listing">
+                <thead>
+                    <tr>
+                        <th>{% trans "Date" %}</th>
+                        <th>{% trans "User" %}</th>
+                        <th>{% trans "Tool" %}</th>
+                        <th>{% trans "Kind" %}</th>
+                        <th>{% trans "Result" %}</th>
+                        <th>{% trans "Asked" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in page.object_list %}
+                        <tr>
+                            <td>{{ entry.created_at|date:"SHORT_DATETIME_FORMAT" }}</td>
+                            <td>{% if entry.user %}{{ entry.user.get_username }}{% else %}—{% endif %}</td>
+                            <td><code>{{ entry.tool }}</code>
+                                <details><summary>{% trans "Arguments" %}</summary><pre dir="ltr">{{ entry.arguments|pprint }}</pre></details></td>
+                            <td>{{ entry.get_kind_display }}</td>
+                            <td dir="auto">{% if not entry.ok %}<span class="w-status w-status--label">{% trans "Failed" %}</span> {% endif %}{{ entry.summary }}</td>
+                            <td dir="auto">{{ entry.prompt|truncatechars:120 }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% if page.has_other_pages %}
+                <p>
+                    {% if page.has_previous %}<a class="button button-small button-secondary" href="?{{ query }}{% if query %}&amp;{% endif %}p={{ page.previous_page_number }}">{% trans "Newer" %}</a>{% endif %}
+                    {% blocktrans with number=page.number count=page.paginator.num_pages %}Page {{ number }} of {{ count }}{% endblocktrans %}
+                    {% if page.has_next %}<a class="button button-small button-secondary" href="?{{ query }}{% if query %}&amp;{% endif %}p={{ page.next_page_number }}">{% trans "Older" %}</a>{% endif %}
+                </p>
+            {% endif %}
+        {% else %}
+            <p>{% trans "No activity yet." %}</p>
+        {% endif %}
+    </div>
+    <style>
+        .wa-activity-filters { display: flex; flex-wrap: wrap; gap: 0 1.5rem; align-items: end; }
+        .wa-activity-filters > .w-field__wrapper { min-width: 12rem; }
+    </style>
+{% endblock %}

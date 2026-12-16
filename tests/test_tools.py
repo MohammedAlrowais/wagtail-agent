@@ -1,0 +1,137 @@
+import pytest
+from wagtail import hooks
+
+from tests.testapp.models import Category
+from tests.testapp.models import NewsPage
+from wagtail_agent.tools import Tool
+from wagtail_agent.tools import ToolError
+from wagtail_agent.tools import all_tools
+from wagtail_agent.tools import available_tools
+from wagtail_agent.tools.schema import describe_model
+from wagtail_agent.tools.validate import validate
+
+
+def run(context, name, **arguments):
+    return all_tools()[name].run(context, **arguments)
+
+
+def test_describe_news_page_matches_the_admin_form(db):
+    info = describe_model(NewsPage)
+    fields = {f["name"]: f for f in info["fields"]}
+    assert info["kind"] == "page"
+    assert {"title", "slug", "date", "intro", "category", "body", "content"} <= set(fields)
+    assert fields["intro"] == {
+        "name": "intro",
+        "label": "intro",
+        "required": True,
+        "help": "One sentence shown in lists.",
+        "type": "text",
+        "max_length": 120,
+    }
+    assert fields["body"]["features"] == ["h2", "bold", "italic", "link", "ol", "ul"]
+    assert fields["category"]["to"] == "testapp.Category"
+    card = fields["content"]["blocks"]["card"]
+    assert card["type"] == "struct"
+    assert card["fields"]["heading"]["max_length"] == 40
+    assert card["fields"]["text"]["features"] == ["bold", "link"]
+    assert card["fields"]["image"]["type"] == "image id"
+    assert fields["content"]["blocks"]["bullets"]["item"]["type"] == "text"
+    assert info["child_items"][0]["name"] == "faqs"
+    assert [f["name"] for f in info["child_items"][0]["item_fields"]] == ["question", "answer"]
+    assert info["allowed_parent_types"] == ["testapp.NewsIndexPage"]
+
+
+def test_search_pages(superuser, news, context_for):
+    context = context_for(superuser)
+    result = run(context, "search_pages", query="fair")
+    assert [p["title"] for p in result["pages"]] == ["Book fair opens"]
+    assert result["pages"][0]["edit_url"].endswith(f"/pages/{news[0].pk}/edit/")
+
+    drafts = run(context, "search_pages", status="draft")
+    assert [p["title"] for p in drafts["pages"]] == ["Poetry night"]
+
+    children = run(context, "search_pages", parent_id=news[0].get_parent().pk)
+    assert children["total"] == 3
+
+    typed = run(context, "search_pages", page_type="testapp.newspage")
+    assert typed["total"] == 3
+    with pytest.raises(ToolError):
+        run(context, "search_pages", page_type="nope.Nope")
+
+
+def test_pages_are_limited_to_what_the_user_can_explore(editor, outsider, news, context_for):
+    assert run(context_for(editor), "search_pages", query="fair")["total"] == 1
+    assert run(context_for(outsider), "search_pages")["total"] == 0
+    with pytest.raises(ToolError):
+        run(context_for(outsider), "get_page", page_id=news[0].pk)
+
+
+def test_get_page_reads_the_latest_draft(superuser, news, context_for):
+    page = news[0]
+    page.intro = "A newer, unpublished intro"
+    page.save_revision()
+    result = run(context_for(superuser), "get_page", page_id=page.pk)
+    assert result["fields"]["intro"] == "A newer, unpublished intro"
+    assert result["fields"]["date"] == "2026-12-01"
+    assert result["you_can"]["publish"] is True
+    assert result["has_unpublished_changes"] is True
+
+
+def test_editor_sees_only_the_tools_they_may_use(editor, superuser, context_for):
+    editor_tools = set(available_tools(context_for(editor)))
+    assert {"search_pages", "get_page", "describe_model", "get_site_overview"} <= editor_tools
+    assert not editor_tools & {"list_users", "list_groups", "list_snippet_types", "search_images"}
+    assert {"list_users", "list_groups", "list_snippet_types", "search_images"} <= set(
+        available_tools(context_for(superuser))
+    )
+
+
+def test_users_groups_and_snippets(superuser, editor, context_for):
+    context = context_for(superuser)
+    users = run(context, "list_users", query="edit")
+    assert users["users"][0]["groups"] == ["News editors"]
+    groups = run(context, "list_groups")["groups"]
+    editors = next(g for g in groups if g["name"] == "News editors")
+    assert editors["page_permissions"] == {
+        f"News (id {editor.groups.get().page_permissions.get(permission__codename='add_page').page_id})": [
+            "add_page",
+            "change_page",
+        ]
+    }
+    Category.objects.create(name="Culture", slug="culture")
+    assert run(context, "search_snippets", model="testapp.Category", query="cult")["items"][0]["title"] == "Culture"
+    with pytest.raises(ToolError):
+        run(context_for(editor), "describe_model", model="testapp.Category")
+
+
+def test_site_overview(superuser, news, context_for):
+    result = run(context_for(superuser), "get_site_overview")
+    assert result["sites"][0]["home_page"]["title"] == "Home"
+    counts = {t["model"]: t["pages"] for t in result["page_types"]}
+    assert counts["testapp.NewsPage"] == 3
+
+
+def test_validate():
+    schema = all_tools()["search_pages"].input_schema
+    assert validate(schema, {"query": "x", "limit": 5}) == []
+    assert validate(schema, {"limit": "5"}) == ["arguments.limit must be integer"]
+    assert validate(schema, {"limit": 500}) == ["arguments.limit must be at most 50"]
+    assert validate(schema, {"status": "gone"}) == [
+        "arguments.status must be one of ['any', 'live', 'draft', 'live_with_changes']"
+    ]
+    assert validate(schema, {"colour": "red"}) == ["arguments.colour is not an accepted argument"]
+    assert validate({"type": "object", "required": ["a"]}, {}) == ["arguments.a is required"]
+
+
+def test_projects_can_add_tools(superuser, context_for):
+    class Echo(Tool):
+        name = "echo"
+        description = "Echo"
+
+        def run(self, context):
+            return {"user": context.user.get_username()}
+
+    with hooks.register_temporarily("register_agent_tools", lambda: [Echo]):
+        tools = available_tools(context_for(superuser))
+        assert tools["echo"].run(context_for(superuser)) == {"user": "admin"}
+    assert "echo" not in all_tools()

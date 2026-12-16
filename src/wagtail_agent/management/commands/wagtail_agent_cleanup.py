@@ -1,0 +1,21 @@
+from datetime import timedelta
+
+from django.core.management.base import BaseCommand
+from django.utils import timezone
+
+from wagtail_agent.models import AgentUpload
+
+
+class Command(BaseCommand):
+    help = "Delete files dropped into the AI assistant chat once they are old (default: a day)."
+
+    def add_arguments(self, parser):
+        parser.add_argument("--hours", type=int, default=24, help="Keep uploads younger than this.")
+
+    def handle(self, *args, hours, **options):
+        old = AgentUpload.objects.filter(created_at__lt=timezone.now() - timedelta(hours=hours))
+        count = 0
+        for upload in old.iterator():
+            upload.delete()  # the file goes with it (signals.delete_upload_file)
+            count += 1
+        self.stdout.write(f"Deleted {count} old uploads.")

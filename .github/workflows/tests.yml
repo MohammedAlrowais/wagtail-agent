@@ -1,0 +1,54 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest versions the package supports, a middle one, and the newest.
+          - python-version: "3.11"
+            deps: '"wagtail==6.3.*" "django==4.2.*"'
+          - python-version: "3.12"
+            deps: '"wagtail==6.3.*"'
+          - python-version: "3.13"
+            deps: '"wagtail>=7,<8"'
+          - python-version: "3.13"
+            deps: ""
+          - python-version: "3.14"
+            deps: ""
+    name: test (python ${{ matrix.python-version }}, ${{ matrix.deps || 'latest' }})
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install -e ".[test]" ${{ matrix.deps }}
+      - run: python -c "import django, wagtail; print('Django', django.__version__, '/ Wagtail', wagtail.__version__)"
+      - run: python -m pytest -q
+      - name: No missing migrations
+        run: django-admin makemigrations --check --dry-run
+        env:
+          DJANGO_SETTINGS_MODULE: tests.settings
+          PYTHONPATH: .:src
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install ruff
+      - run: ruff check src tests
+      - run: ruff format --check src tests

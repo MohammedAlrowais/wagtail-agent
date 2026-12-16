@@ -1,0 +1,77 @@
+# Changelog
+
+## 0.1.0 (unreleased)
+
+The first release.
+
+- The daily token budget can be set in Settings → AI agent, and tokens read
+  from the provider's prompt cache count as a tenth.
+- Previews in the chat work on sites that send `X-Frame-Options: DENY`.
+- Answers stream under ASGI (uvicorn, daphne) too.
+- User tools work with email-login user models that have a single `name` field.
+
+Milestone M4: deleting, bulk changes, translation.
+
+- Delete tools for pages (with their child pages), snippets, images,
+  documents, empty collections, redirects, groups and users. Each card shows
+  what goes and where it is used, from Wagtail's reference index, and suggests
+  unpublishing or deactivating instead. It needs the number of items typed to
+  confirm, the server checks that number too, and it is capped at 50 items.
+- Bulk tools for pages (publish, unpublish, move, delete, tags, simple
+  fields), snippets, images and documents, and users. The card freezes the
+  exact item list, lists skipped items with the reason, and runs all-or-nothing
+  (up to 200 items).
+- `translate_page` and `translate_snippet` through wagtail-autotranslate, when
+  it is installed.
+- Docs: writing tools, security, testing. `dev/live_check.py` tries the agent
+  against a real model on a copy of the demo database.
+
+Milestone M3: snippets, media, users, groups, redirects.
+
+- Files can be dropped into, pasted into or attached to the chat. They are
+  checked with Wagtail's own image and document rules, kept per user, and
+  deleted by `wagtail_agent_cleanup` once old.
+- The model sees uploaded images (`SEND_IMAGES_TO_MODEL`), so it can write
+  titles and alt text.
+- `upload:N` lets one card add an image and use it on a page or snippet.
+- Snippet tools: create, edit and publish. Snippets with drafts save a draft
+  revision; publishing follows the admin, including workflows.
+- Image, document and collection tools.
+- `create_users` and `edit_user`. New users get an email with a link to choose
+  their password; no password is ever set or shown. Only superusers may touch
+  superusers, nobody can deactivate themselves, and if an invitation can't be
+  sent the chat says so.
+- `list_permissions`, `create_group` and `edit_group`, with a +/− diff on the
+  card. Anyone who isn't a superuser can only grant permissions they hold
+  themselves, including by adding people to a group.
+- Redirect tools, when `wagtail.contrib.redirects` is installed.
+
+Milestone M2: pages.
+
+- Cards: changes the agent prepares and you confirm or cancel. Nothing is written before
+  you confirm, and all changes of one request share one card. Asking for a change
+  replaces the card. Confirming checks permissions again, refuses if someone else changed
+  the page in the meantime, saves in one transaction, and lets the agent carry on.
+- Page tools: create, edit, publish (now or scheduled), unpublish, move, copy, restore a
+  revision, read a page's history. Publishing follows the admin exactly: it publishes if
+  you have publish permission, and submits to the workflow if you don't.
+- A live preview of the unsaved page on the card.
+- StreamField, rich text, references, tags and inline items checked as the admin checks
+  them, with exact error paths the agent can fix.
+- Assumed values highlighted on the card. `[confirm: …]` markers block publishing.
+- `ask_user`: questions with clickable answers.
+
+Milestone M1: the foundation, read-only.
+
+- The AI assistant chat in the admin, with streamed answers, saved private
+  conversations and live tool progress.
+- Providers: Anthropic (Claude), OpenAI, Google Gemini, Groq, OpenRouter and
+  any OpenAI-compatible API, set in Settings → AI agent or in
+  `settings.WAGTAIL_AGENT`.
+- Read tools that act as the logged-in user: the site overview, page types and
+  their fields, pages, snippets, images, documents, collections, users and
+  groups.
+- The `register_agent_tools` hook for a project's own tools.
+- Reports → AI agent activity, a per-user daily token budget, a cap on tool
+  calls per message, and automatic summaries of long conversations.
+- English and Arabic, right-to-left.

@@ -1,0 +1,8 @@
+{% load i18n wagtailadmin_tags %}{% base_url_setting as base_url %}{% blocktrans with inviter=inviter_name %}{{ inviter }} has created an account for you on {{ site_name }}.{% endblocktrans %}
+
+{% trans "Choose your password with this link:" %}
+{% if base_url %}{{ base_url }}{% else %}{{ protocol }}://{{ domain }}{% endif %}{% url 'wagtailadmin_password_reset_confirm' uidb64=uid token=token %}
+
+{% if user.USERNAME_FIELD != "email" %}{% trans "Your username:" %} {{ user.get_username }}
+{% endif %}
+{% trans "The link works once. If it has expired, use “Forgotten password?” on the login page." %}

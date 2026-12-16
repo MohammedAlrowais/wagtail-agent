@@ -1,0 +1,158 @@
+"""Any API that follows OpenAI's chat completions format, with streamed tool calls.
+
+Covers OpenAI, Google Gemini, Groq, OpenRouter and other compatible APIs.
+"""
+
+import json
+import re
+
+from .base import BaseClient
+from .base import ProviderError
+from .base import TurnResult
+
+FINISH_REASONS = {"stop": "end", "tool_calls": "tool_use", "length": "max_tokens", "content_filter": "filtered"}
+
+# Models that don't write text: speech, images, embeddings, moderation...
+NOT_TEXT = re.compile(
+    r"embed|whisper|tts|audio|realtime|transcri|dall-e|gpt-image|imagen|veo|sora|lyria|moderation|guard|aqa"
+    r"|babbage|davinci",
+    re.IGNORECASE,
+)
+
+
+class ChatClient(BaseClient):
+    def __init__(self, config):
+        super().__init__(config)
+        self.headers = {"Authorization": f"Bearer {config['api_key']}"}
+        if config["provider"] == "openrouter":
+            self.headers["X-Title"] = "wagtail-agent"
+
+    def stream(self, system, messages, tools):
+        payload = {
+            "model": self.config["model"],
+            "messages": to_chat(system, messages),
+            "stream": True,
+            "stream_options": {"include_usage": True},
+            "max_completion_tokens": self.max_tokens,
+        }
+        if tools:
+            payload["tools"] = [
+                {
+                    "type": "function",
+                    "function": {
+                        "name": tool["name"],
+                        "description": tool["description"],
+                        "parameters": tool["input_schema"],
+                    },
+                }
+                for tool in tools
+            ]
+        response = self.request(f"{self.config['base_url']}/chat/completions", payload, self.headers)
+        text, calls, finish, usage = [], {}, None, {}
+        with response:
+            for data in sse_events(response):
+                if data.get("error"):
+                    raise ProviderError(str(data["error"].get("message") or data["error"])[:500])
+                if data.get("usage"):
+                    usage = data["usage"]
+                for choice in data.get("choices") or []:
+                    delta = choice.get("delta") or {}
+                    if delta.get("content"):
+                        text.append(delta["content"])
+                        yield {"type": "text", "text": delta["content"]}
+                    for part in delta.get("tool_calls") or []:
+                        call = calls.setdefault(part.get("index", 0), {"id": "", "name": "", "arguments": ""})
+                        call["id"] = part.get("id") or call["id"]
+                        function = part.get("function") or {}
+                        call["name"] = function.get("name") or call["name"]
+                        call["arguments"] += function.get("arguments") or ""
+                    if choice.get("finish_reason"):
+                        finish = choice["finish_reason"]
+
+        tool_calls = []
+        for index in sorted(calls):
+            call = calls[index]
+            try:
+                arguments = json.loads(call["arguments"] or "{}")
+            except ValueError:
+                arguments = {"__invalid_json__": call["arguments"]}
+            tool_calls.append({"id": call["id"] or f"call_{index}", "name": call["name"], "arguments": arguments})
+        stop = FINISH_REASONS.get(finish, "end")
+        if tool_calls and stop == "end":
+            stop = "tool_use"  # some APIs say "stop" after tool calls
+        yield {
+            "type": "done",
+            "result": TurnResult(
+                text="".join(text),
+                tool_calls=tool_calls,
+                stop_reason=stop,
+                input_tokens=int(usage.get("prompt_tokens") or 0),
+                output_tokens=int(usage.get("completion_tokens") or 0),
+                cached_tokens=int((usage.get("prompt_tokens_details") or {}).get("cached_tokens") or 0),
+                model=self.config["model"],
+            ),
+        }
+
+    def list_models(self):
+        headers = self.headers if self.config["api_key"] else {}
+        with self.request(f"{self.config['base_url']}/models", headers=headers, method="GET") as response:
+            data = json.loads(response.read().decode("utf-8"))
+        models = []
+        for item in (data or {}).get("data", []):
+            if not isinstance(item, dict) or not item.get("id"):
+                continue
+            model_id = item["id"].removeprefix("models/")  # Gemini lists "models/gemini-..."
+            if NOT_TEXT.search(model_id):
+                continue
+            name = item.get("name") or model_id
+            models.append((model_id, name if name == model_id else f"{name} ({model_id})"))
+        return sorted(set(models), key=lambda m: m[1].lower())
+
+
+def to_chat(system, messages):
+    """Neutral messages -> chat completions ``messages``."""
+    out = [{"role": "system", "content": system}]
+    for message in messages:
+        role = message["role"]
+        if role == "user":
+            if message.get("images"):
+                content = [{"type": "text", "text": message["content"]}]
+                content += [
+                    {"type": "image_url", "image_url": {"url": f"data:{i['media_type']};base64,{i['data']}"}}
+                    for i in message["images"]
+                ]
+                out.append({"role": "user", "content": content})
+            else:
+                out.append({"role": "user", "content": message["content"]})
+        elif role == "assistant":
+            entry = {"role": "assistant", "content": message.get("content") or None}
+            if message.get("tool_calls"):
+                entry["tool_calls"] = [
+                    {
+                        "id": call["id"],
+                        "type": "function",
+                        "function": {"name": call["name"], "arguments": json.dumps(call["arguments"])},
+                    }
+                    for call in message["tool_calls"]
+                ]
+            elif not entry["content"]:
+                entry["content"] = "…"
+            out.append(entry)
+        elif role == "tool":
+            out.append({"role": "tool", "tool_call_id": message["tool_call_id"], "content": message["content"]})
+    return out
+
+
+def sse_events(response):
+    """The JSON objects of a server-sent event stream, until ``data: [DONE]``."""
+    for raw_line in response:
+        line = raw_line.decode("utf-8", "replace").strip()
+        if not line.startswith("data:"):
+            continue
+        data = line[5:].strip()
+        if data == "[DONE]":
+            return
+        try:
+            yield json.loads(data)
+        except ValueError:
+            continue

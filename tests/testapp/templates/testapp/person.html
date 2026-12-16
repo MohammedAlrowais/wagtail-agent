@@ -1,0 +1,3 @@
+{% extends "testapp/base.html" %}
+{% load wagtailcore_tags wagtailimages_tags %}
+{% block content %}<h1>{{ object.name }}</h1><p class="meta">{{ object.role }}</p>{% if object.photo %}{% image object.photo fill-200x200 %}{% endif %}{{ object.bio|richtext }}{% endblock %}

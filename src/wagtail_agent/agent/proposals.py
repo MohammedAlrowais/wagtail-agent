@@ -1,0 +1,192 @@
+"""Cards: changes the agent prepared, waiting for the user to confirm or cancel them."""
+
+import logging
+
+from django.core.exceptions import PermissionDenied
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.template.loader import render_to_string
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.translation import gettext as _
+
+from ..models import AuditEntry
+from ..models import Message
+from ..models import Proposal
+from ..tools import ToolError
+from ..tools import all_tools
+from . import uploads
+
+logger = logging.getLogger(__name__)
+
+MAKES_FILES = ("create_image", "create_document")
+
+
+def pending(conversation):
+    return conversation.proposals.filter(status=Proposal.Status.PENDING).last()
+
+
+def create(context, message, prepared_calls):
+    """One card for the write calls of one answer; an older pending card is replaced."""
+    conversation = context.conversation
+    conversation.proposals.filter(status=Proposal.Status.PENDING).update(
+        status=Proposal.Status.SUPERSEDED, decided_at=timezone.now()
+    )
+    # Files become images and documents first, so later actions can use them.
+    prepared_calls = sorted(prepared_calls, key=lambda item: item[0]["name"] not in MAKES_FILES)
+    return Proposal.objects.create(
+        conversation=conversation,
+        message=message,
+        actions=[
+            {
+                "tool": call["name"],
+                "arguments": call["arguments"],
+                "call_id": call["id"],
+                "title": str(prepared.title),
+                "rows": [{**row, "label": str(row["label"]), "value": str(row["value"])} for row in prepared.rows],
+                "warnings": [str(w) for w in prepared.warnings],
+                "state": prepared.state,
+                "preview": prepared.preview,
+                "image_url": prepared.image_url,
+                "danger": prepared.danger,
+                "confirm_count": prepared.confirm_count,
+            }
+            for call, prepared in prepared_calls
+        ],
+    )
+
+
+def apply(context, proposal_id, prompt=""):
+    """Run a card's actions in one transaction. Returns the updated Proposal."""
+    tools = all_tools()
+    with transaction.atomic():
+        proposal = Proposal.objects.select_for_update().get(pk=proposal_id)
+        if not proposal.is_pending:
+            return proposal
+        results, error = [], ""
+        context.batch = {uploads.APPLYING: True}
+        try:
+            with transaction.atomic():
+                for action in proposal.actions:
+                    tool = tools.get(action["tool"])
+                    if tool is None or not tool.is_available(context):
+                        raise ToolError(_("You may no longer do this: %(title)s") % {"title": action["title"]})
+                    results.append(tool.apply(context, action["arguments"], action.get("state") or {}))
+        except ToolError as exc:
+            error = str(exc)
+        except (ValidationError, PermissionDenied) as exc:
+            error = "; ".join(getattr(exc, "messages", [str(exc)]))
+        except Exception:
+            logger.exception("wagtail-agent: applying proposal %s failed", proposal.pk)
+            error = _("Something went wrong while saving. Nothing was changed.")
+        context.batch = {}
+        proposal.status = Proposal.Status.FAILED if error else Proposal.Status.CONFIRMED
+        proposal.result = (
+            {"error": error} if error else {"results": [{**r, "summary": str(r["summary"])} for r in results]}
+        )
+        proposal.decided_at = timezone.now()
+        proposal.save(update_fields=["status", "result", "decided_at"])
+
+        for index, action in enumerate(proposal.actions):
+            ok = not error
+            AuditEntry.objects.create(
+                user=context.user,
+                conversation=context.conversation,
+                tool=action["tool"],
+                kind=AuditEntry.Kind.WRITE,
+                arguments=action["arguments"],
+                ok=ok,
+                summary=(results[index]["summary"] if ok else error)[:1000],
+                prompt=prompt[:2000],
+            )
+        if error:
+            note = f"The user confirmed card #{proposal.pk}, but it failed and nothing was changed: {error}"
+            shown = _("You confirmed the change, but it failed.")
+        else:
+            lines = "; ".join(
+                f"{r['summary']}" + (f" (id {r['object_id']}, edit: {r['edit_url']})" if r.get("object_id") else "")
+                for r in proposal.result["results"]
+            )
+            note = f"The user confirmed card #{proposal.pk}. Done: {lines}"
+            shown = _("You confirmed the change.")
+        Message.objects.create(
+            conversation=context.conversation,
+            role=Message.Role.EVENT,
+            content=note,
+            summary=shown,
+            raw={"proposal": proposal.pk},
+        )
+    return proposal
+
+
+def cancel(context, proposal):
+    if not proposal.is_pending:
+        return proposal
+    proposal.status = Proposal.Status.REJECTED
+    proposal.decided_at = timezone.now()
+    proposal.save(update_fields=["status", "decided_at"])
+    Message.objects.create(
+        conversation=context.conversation,
+        role=Message.Role.EVENT,
+        content=f"The user cancelled card #{proposal.pk}. Nothing was changed.",
+        summary=_("You cancelled the change."),
+        raw={"proposal": proposal.pk},
+    )
+    return proposal
+
+
+def typed_count(proposal):
+    """The number the user must type to confirm a card that can't be undone; 0 when none is needed."""
+    if not any(a.get("danger") for a in proposal.actions):
+        return 0
+    return sum(int(a.get("confirm_count") or 0) for a in proposal.actions) or 1
+
+
+def describe_pending(conversation):
+    """For the system prompt: the card waiting for confirmation, if any."""
+    proposal = pending(conversation)
+    if proposal is None:
+        return ""
+    lines = "\n".join(f"- {a['tool']}({_compact(a['arguments'])})" for a in proposal.actions)
+    return (
+        f"Card #{proposal.pk} is waiting for the user to confirm or cancel it:\n{lines}\n"
+        "If the user asks to change it, call the same tools again with the complete corrected arguments; "
+        "the new card replaces this one. Don't say the change is done: only the user's confirmation does that."
+    )
+
+
+def _compact(arguments):
+    import json  # noqa: PLC0415
+
+    text = json.dumps(arguments, ensure_ascii=False)
+    return text if len(text) < 3000 else text[:3000] + "…"
+
+
+def render_card(proposal, request=None):
+    actions = []
+    for index, action in enumerate(proposal.actions):
+        result = None
+        if proposal.status == Proposal.Status.CONFIRMED:
+            results = (proposal.result or {}).get("results") or []
+            result = results[index] if index < len(results) else None
+        actions.append(
+            {
+                **action,
+                "result": result,
+                "preview_url": reverse("wagtail_agent_preview", args=[proposal.pk, index])
+                if action.get("preview")
+                else "",
+            }
+        )
+    return render_to_string(
+        "wagtail_agent/_card.html",
+        {
+            "proposal": proposal,
+            "actions": actions,
+            "error": (proposal.result or {}).get("error", ""),
+            "typed_count": typed_count(proposal),
+            "confirm_url": reverse("wagtail_agent_confirm", args=[proposal.pk]),
+            "cancel_url": reverse("wagtail_agent_cancel", args=[proposal.pk]),
+        },
+        request=request,
+    )

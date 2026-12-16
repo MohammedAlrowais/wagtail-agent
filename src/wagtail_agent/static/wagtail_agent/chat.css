@@ -1,0 +1,516 @@
+/* The AI assistant chat. Logical properties only, so it works right-to-left. */
+.wa-chat {
+    display: grid;
+    grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr);
+    gap: 1.5rem;
+    padding-inline: 1.5rem;
+    padding-block-end: 1.5rem;
+    height: calc(100vh - 9rem);
+    min-height: 28rem;
+}
+
+.wa-chat__sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-height: 0;
+}
+
+.wa-chat__new {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+}
+
+.wa-chat__new .icon {
+    width: 1em;
+    height: 1em;
+    flex-shrink: 0;
+}
+
+.wa-chat__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+}
+
+.wa-chat__list a {
+    display: block;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.375rem;
+    color: var(--w-color-text-context);
+    text-decoration: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.wa-chat__list a:hover,
+.wa-chat__list a[aria-current] {
+    background: var(--w-color-surface-menu-item-active, rgba(0, 0, 0, 0.06));
+    background: color-mix(in srgb, var(--w-color-text-context) 8%, transparent);
+}
+
+.wa-chat__list a[aria-current] {
+    font-weight: 600;
+}
+
+.wa-chat__main {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+}
+
+.wa-chat__messages {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding-block: 0.5rem 1rem;
+}
+
+.wa-msg {
+    display: flex;
+}
+
+.wa-msg--user {
+    justify-content: flex-end;
+}
+
+.wa-msg__body {
+    max-width: min(46rem, 100%);
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+
+.wa-msg--user .wa-msg__body {
+    padding: 0.625rem 0.875rem;
+    border-radius: 1rem;
+    border-end-end-radius: 0.25rem;
+    background: var(--w-color-surface-button-default, #007d7e);
+    color: var(--w-color-text-button, #fff);
+}
+
+.wa-msg--assistant .wa-msg__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    width: 100%;
+}
+
+.wa-md > :first-child {
+    margin-block-start: 0;
+}
+
+.wa-md > :last-child {
+    margin-block-end: 0;
+}
+
+.wa-md p,
+.wa-md ul,
+.wa-md ol {
+    margin-block: 0 0.6em;
+}
+
+.wa-md ul,
+.wa-md ol {
+    padding-inline-start: 1.5em;
+}
+
+.wa-md h3,
+.wa-md h4,
+.wa-md h5,
+.wa-md h6 {
+    margin-block: 0.8em 0.4em;
+    font-size: 1.05em;
+}
+
+.wa-md pre {
+    padding: 0.75rem;
+    border-radius: 0.375rem;
+    background: color-mix(in srgb, var(--w-color-text-context) 7%, transparent);
+    overflow-x: auto;
+}
+
+.wa-md table {
+    border-collapse: collapse;
+    margin-block-end: 0.6em;
+    font-size: 0.925em;
+}
+
+.wa-md th,
+.wa-md td {
+    padding: 0.35rem 0.6rem;
+    border: 1px solid var(--w-color-border-furniture, #ddd);
+    text-align: start;
+    vertical-align: top;
+}
+
+.wa-tool {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    align-self: flex-start;
+    max-width: 100%;
+    padding: 0.25rem 0.625rem;
+    border: 1px solid var(--w-color-border-furniture, #ddd);
+    border-radius: 999px;
+    font-size: 0.875rem;
+    color: var(--w-color-text-meta, #555);
+}
+
+.wa-tool__icon {
+    font-weight: 700;
+}
+
+.wa-tool--done .wa-tool__icon {
+    color: var(--w-color-positive-100, #1b8666);
+}
+
+.wa-tool--error .wa-tool__icon {
+    color: var(--w-color-critical-200, #cd4444);
+}
+
+.wa-tool--running .wa-tool__icon {
+    animation: wa-pulse 1s ease-in-out infinite;
+}
+
+.wa-tool__summary {
+    opacity: 0.8;
+}
+
+.wa-tool__summary:not(:empty)::before {
+    content: "· ";
+}
+
+.wa-error {
+    padding: 0.5rem 0.75rem;
+    border-inline-start: 3px solid var(--w-color-critical-200, #cd4444);
+    background: color-mix(in srgb, var(--w-color-critical-200, #cd4444) 8%, transparent);
+}
+
+.wa-thinking {
+    color: var(--w-color-text-meta, #555);
+    animation: wa-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes wa-pulse {
+    50% {
+        opacity: 0.35;
+    }
+}
+
+.wa-empty {
+    margin: auto;
+    max-width: 34rem;
+    text-align: center;
+}
+
+.wa-empty ul {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.wa-suggestion {
+    width: 100%;
+    padding: 0.625rem 0.875rem;
+    border: 1px solid var(--w-color-border-furniture, #ddd);
+    border-radius: 0.5rem;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    text-align: start;
+}
+
+.wa-suggestion:hover {
+    border-color: var(--w-color-border-field-hover, #888);
+}
+
+.wa-chat__form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding-block-start: 0.75rem;
+    border-block-start: 1px solid var(--w-color-border-furniture, #ddd);
+}
+
+.wa-chat__form textarea {
+    resize: vertical;
+    min-height: 3.5rem;
+    max-height: 16rem;
+}
+
+.wa-chat__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.wa-chat__usage {
+    margin-inline-end: auto;
+    font-size: 0.8125rem;
+    color: var(--w-color-text-meta, #555);
+}
+
+@media (max-width: 50em) {
+    .wa-chat {
+        grid-template-columns: minmax(0, 1fr);
+        height: auto;
+    }
+
+    .wa-chat__sidebar {
+        max-height: 10rem;
+    }
+
+    .wa-chat__messages {
+        min-height: 50vh;
+    }
+}
+
+/* Cards: a change waiting for confirmation */
+.wa-card {
+    max-width: 46rem;
+    border: 1px solid var(--w-color-border-furniture, #ddd);
+    border-inline-start: 4px solid var(--w-color-surface-button-default, #007d7e);
+    border-radius: 0.5rem;
+    background: var(--w-color-surface-page, #fff);
+    overflow: hidden;
+}
+
+.wa-card--confirmed {
+    border-inline-start-color: var(--w-color-positive-100, #1b8666);
+}
+
+.wa-card--failed {
+    border-inline-start-color: var(--w-color-critical-200, #cd4444);
+}
+
+.wa-card--rejected,
+.wa-card--superseded {
+    opacity: 0.6;
+    border-inline-start-color: var(--w-color-border-furniture, #ddd);
+}
+
+.wa-card__action {
+    padding: 0.75rem 1rem;
+}
+
+.wa-card__action + .wa-card__action {
+    border-block-start: 1px solid var(--w-color-border-furniture, #ddd);
+}
+
+.wa-card__title {
+    margin: 0 0 0.5rem;
+    font-size: 1rem;
+}
+
+.wa-card__rows {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+}
+
+.wa-card__rows th,
+.wa-card__rows td {
+    padding: 0.3rem 0;
+    text-align: start;
+    vertical-align: top;
+    border-block-end: 1px solid color-mix(in srgb, var(--w-color-border-furniture, #ddd) 60%, transparent);
+}
+
+.wa-card__rows th {
+    width: 30%;
+    padding-inline-end: 0.75rem;
+    font-weight: 600;
+    color: var(--w-color-text-meta, #555);
+}
+
+.wa-card__row--assumed td {
+    background: color-mix(in srgb, var(--w-color-warning-100, #faa500) 14%, transparent);
+}
+
+.wa-card__assumed {
+    margin-inline-start: 0.375rem;
+    padding: 0 0.375rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    background: color-mix(in srgb, var(--w-color-warning-100, #faa500) 30%, transparent);
+}
+
+.wa-card__warnings {
+    margin: 0.5rem 0 0;
+    padding-inline-start: 1.25rem;
+    font-size: 0.875rem;
+    color: var(--w-color-text-context);
+}
+
+.wa-card__warnings li::marker {
+    content: "⚠ ";
+}
+
+.wa-card__preview {
+    margin-block-start: 0.5rem;
+}
+
+.wa-card__preview summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.wa-card__preview iframe {
+    width: 100%;
+    height: 32rem;
+    margin-block-start: 0.5rem;
+    border: 1px solid var(--w-color-border-furniture, #ddd);
+    border-radius: 0.375rem;
+    background: #fff;
+}
+
+.wa-card__result {
+    margin: 0.5rem 0 0;
+}
+
+.wa-card__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.625rem 1rem;
+    background: color-mix(in srgb, var(--w-color-text-context) 4%, transparent);
+}
+
+.wa-card__status {
+    font-size: 0.8125rem;
+    color: var(--w-color-text-meta, #555);
+}
+
+.wa-card__status--done {
+    color: var(--w-color-positive-100, #1b8666);
+    font-weight: 600;
+}
+
+.wa-card__status--failed {
+    color: var(--w-color-critical-200, #cd4444);
+}
+
+.wa-event {
+    align-self: center;
+    font-size: 0.8125rem;
+    color: var(--w-color-text-meta, #555);
+}
+
+.wa-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.wa-choices p {
+    flex-basis: 100%;
+    margin: 0;
+}
+
+.wa-card__image {
+    display: block;
+    max-width: 100%;
+    max-height: 14rem;
+    margin-block-end: 0.5rem;
+    border-radius: 0.375rem;
+}
+
+.wa-card__row--add th,
+.wa-card__row--add td {
+    color: var(--w-color-positive-100, #1b8666);
+}
+
+.wa-card__row--remove th,
+.wa-card__row--remove td {
+    color: var(--w-color-critical-200, #cd4444);
+    text-decoration: line-through;
+}
+
+.wa-card__row--add th,
+.wa-card__row--remove th {
+    width: 2rem;
+    text-decoration: none;
+}
+
+/* Files attached to a message */
+.wa-files {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+}
+
+.wa-file {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    max-width: 14rem;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--w-color-border-furniture, #ddd);
+    border-radius: 0.375rem;
+    font-size: 0.8125rem;
+    background: var(--w-color-surface-page, #fff);
+    color: var(--w-color-text-context);
+}
+
+.wa-file img {
+    width: 2.5rem;
+    height: 2.5rem;
+    object-fit: cover;
+    border-radius: 0.25rem;
+}
+
+.wa-file span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.wa-file button {
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    font-size: 1rem;
+    line-height: 1;
+}
+
+.wa-file--loading {
+    opacity: 0.6;
+}
+
+.wa-msg--user .wa-files {
+    justify-content: flex-end;
+    margin-block-end: 0.375rem;
+}
+
+.wa-chat--dragging .wa-chat__main {
+    outline: 2px dashed var(--w-color-surface-button-default, #007d7e);
+    outline-offset: 4px;
+}
+
+.wa-card--danger {
+    border-inline-start-color: var(--w-color-critical-200, #cd4444);
+}
+
+.wa-card__danger {
+    flex-basis: 100%;
+    margin: 0;
+    font-weight: 600;
+    color: var(--w-color-critical-200, #cd4444);
+}
+
+.wa-card .wa-card__footer input.wa-card__typed {
+    flex: 0 0 auto;
+    inline-size: 7rem;
+}

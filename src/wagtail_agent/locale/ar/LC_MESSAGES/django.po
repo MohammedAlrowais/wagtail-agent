@@ -1,0 +1,1751 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: wagtail-agent\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-13 08:16-0600\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: \n"
+"Language-Team: Arabic\n"
+"Language: ar\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5;\n"
+
+#: agent/loop.py:100 agent/loop.py:126
+msgid "You have used today's AI budget. It resets at midnight."
+msgstr ""
+"استهلكت رصيدك اليومي من الذكاء الاصطناعي. يتجدد الرصيد عند منتصف الليل."
+
+#: agent/loop.py:147
+msgid "Stopped before the answer was finished."
+msgstr "توقّف قبل اكتمال الإجابة."
+
+#: agent/loop.py:151
+msgid "The AI provider ended the answer unexpectedly."
+msgstr "أنهى مزوّد الذكاء الاصطناعي الإجابة بشكل غير متوقع."
+
+#: agent/loop.py:171
+msgid "The AI model declined to answer this request."
+msgstr "رفض نموذج الذكاء الاصطناعي الإجابة على هذا الطلب."
+
+#: agent/loop.py:176
+msgid "The answer was too long and was cut off. Ask for less at a time."
+msgstr "كانت الإجابة أطول من اللازم فقُطعت. اطلب أقل في كل مرة."
+
+#: agent/loop.py:181
+msgid "The AI provider's content filter blocked the answer."
+msgstr "حجب مرشّح المحتوى لدى مزوّد الذكاء الاصطناعي الإجابة."
+
+#: agent/loop.py:192
+msgid "Not run: the tool-call limit was reached."
+msgstr "لم تُنفَّذ: بلغ عدد استدعاءات الأدوات الحد الأقصى."
+
+#: agent/loop.py:193
+msgid ""
+"The assistant needed too many steps for one message. Try a narrower request."
+msgstr "احتاج المساعد إلى خطوات كثيرة جدًا لرسالة واحدة. جرّب طلبًا أضيق."
+
+#: agent/loop.py:206
+msgid "limit reached"
+msgstr "بلغ الحد"
+
+#: agent/loop.py:215 agent/loop.py:261
+msgid "not prepared"
+msgstr "لم يُجهَّز"
+
+#: agent/loop.py:276 agent/loop.py:370
+msgid "prepared"
+msgstr "جُهِّز"
+
+#: agent/loop.py:323
+msgid "unknown tool"
+msgstr "أداة غير معروفة"
+
+#: agent/loop.py:326 agent/loop.py:360
+msgid "invalid arguments"
+msgstr "مدخلات غير صحيحة"
+
+#: agent/loop.py:328
+msgid "not available"
+msgstr "غير متاحة"
+
+#: agent/loop.py:338 agent/loop.py:369
+msgid "the tool failed"
+msgstr "فشلت الأداة"
+
+#: agent/loop.py:366
+msgid "needs changes"
+msgstr "يحتاج تعديلات"
+
+#: agent/proposals.py:73
+#, python-format
+msgid "You may no longer do this: %(title)s"
+msgstr "لم يعد مسموحًا لك القيام بهذا: %(title)s"
+
+#: agent/proposals.py:81
+msgid "Something went wrong while saving. Nothing was changed."
+msgstr "حدث خطأ أثناء الحفظ. لم يتغير شيء."
+
+#: agent/proposals.py:104
+msgid "You confirmed the change, but it failed."
+msgstr "أكّدت التغيير، لكنه فشل."
+
+#: agent/proposals.py:111
+msgid "You confirmed the change."
+msgstr "أكّدت التغيير."
+
+#: agent/proposals.py:132
+msgid "You cancelled the change."
+msgstr "ألغيت التغيير."
+
+#: agent/uploads.py:42
+#, python-format
+msgid "“%(name)s” is too big (the limit is %(mb)s MB)."
+msgstr "«%(name)s» كبير جدًا (الحد %(mb)s ميغابايت)."
+
+#: agent/uploads.py:55
+#, python-format
+msgid "“%(name)s” can't be uploaded: allowed file types are %(types)s."
+msgstr "لا يمكن رفع «%(name)s»: أنواع الملفات المسموحة هي %(types)s."
+
+#: agent/uploads.py:141
+#, python-format
+msgid "%(name)s (new, from this chat)"
+msgstr "%(name)s (جديدة، من هذه المحادثة)"
+
+#: apps.py:8
+msgid "Wagtail AI agent"
+msgstr "وكيل الذكاء الاصطناعي في Wagtail"
+
+#: forms.py:12 models.py:23
+msgid "API key"
+msgstr "مفتاح API"
+
+#: forms.py:15
+msgid ""
+"Paste the key from your provider's dashboard. Leave empty to keep the saved "
+"key."
+msgstr ""
+"الصق المفتاح من لوحة تحكم المزوّد. اتركه فارغًا للإبقاء على المفتاح المحفوظ."
+
+#: forms.py:17
+msgid "Remove the saved key"
+msgstr "احذف المفتاح المحفوظ"
+
+#: forms.py:32
+#, python-format
+msgid "Saved key ending in …%(end)s"
+msgstr "مفتاح محفوظ ينتهي بـ …%(end)s"
+
+#: forms.py:42 forms.py:50
+msgid "Set in the project's settings; change it there."
+msgstr "مضبوط في إعدادات المشروع؛ غيّره من هناك."
+
+#: forms.py:69
+msgid "Enter the API address for an OpenAI-compatible provider."
+msgstr "أدخل عنوان الـAPI لمزوّد متوافق مع OpenAI."
+
+#: forms.py:74 models.py:93 templates/wagtail_agent/activity.html:22
+#: tools/users.py:376
+msgid "User"
+msgstr "المستخدم"
+
+#: forms.py:75 templates/wagtail_agent/activity.html:23
+msgid "Tool"
+msgstr "الأداة"
+
+#: forms.py:76 templates/wagtail_agent/activity.html:24
+msgid "Kind"
+msgstr "النوع"
+
+#: forms.py:76 forms.py:85
+msgid "All"
+msgstr "الكل"
+
+#: forms.py:77 tools/redirects.py:126
+msgid "From"
+msgstr "من"
+
+#: forms.py:78 tools/redirects.py:127
+msgid "To"
+msgstr "إلى"
+
+#: models.py:14
+msgid "Anthropic (Claude)"
+msgstr "Anthropic (Claude)"
+
+#: models.py:15
+msgid "OpenAI (GPT)"
+msgstr "OpenAI (GPT)"
+
+#: models.py:16
+msgid "Google Gemini"
+msgstr "Google Gemini"
+
+#: models.py:17
+msgid "Groq"
+msgstr "Groq"
+
+#: models.py:18
+msgid "OpenRouter"
+msgstr "OpenRouter"
+
+#: models.py:19
+msgid "Other (OpenAI-compatible API)"
+msgstr "أخرى (API متوافق مع OpenAI)"
+
+#: models.py:21
+msgid "enable the AI agent"
+msgstr "تفعيل وكيل الذكاء الاصطناعي"
+
+#: models.py:22
+msgid "provider"
+msgstr "المزوّد"
+
+#: models.py:25
+msgid "model"
+msgstr "النموذج"
+
+#: models.py:25
+msgid "Leave empty for the provider's suggested model."
+msgstr "اتركه فارغًا لاستخدام النموذج المقترح من المزوّد."
+
+#: models.py:28
+msgid "API address"
+msgstr "عنوان الـAPI"
+
+#: models.py:30
+msgid ""
+"Only for “Other”: the address the API is served at, e.g. "
+"https://example.com/v1"
+msgstr ""
+"لخيار «أخرى» فقط: العنوان الذي يُقدَّم منه الـAPI، مثل "
+"https://example.com/v1"
+
+#: models.py:33
+msgid "daily token budget per user"
+msgstr "حد الرموز اليومي لكل مستخدم"
+
+#: models.py:37
+msgid ""
+"How many tokens one person may use per day; tokens read from the provider's "
+"cache count as a tenth. 0 means no limit. Leave empty for 2,000,000 (about "
+"50 messages)."
+msgstr ""
+"عدد الرموز التي يستطيع الشخص استخدامها يوميًا؛ تُحسب الرموز المقروءة من "
+"ذاكرة المزوّد المؤقتة بعُشر قيمتها. 0 يعني بلا حد. اتركه فارغًا ليكون "
+"2,000,000 (نحو 50 رسالة)."
+
+#: models.py:42
+msgid "site instructions"
+msgstr "تعليمات الموقع"
+
+#: models.py:45
+msgid ""
+"Added to every conversation: what the site is, its audience, tone and rules."
+" E.g. “Formal Arabic. News titles under 80 characters. Always add an English"
+" summary.”"
+msgstr ""
+"تُضاف إلى كل محادثة: ما هو الموقع وجمهوره وأسلوبه وقواعده. مثال: «عربية فصحى"
+" رسمية. عناوين الأخبار أقل من 80 حرفًا. أضف دائمًا ملخصًا بالإنجليزية.»"
+
+#: models.py:52 models.py:53 views.py:458
+msgid "AI agent settings"
+msgstr "إعدادات وكيل الذكاء الاصطناعي"
+
+#: models.py:67
+msgid "title"
+msgstr "العنوان"
+
+#: models.py:77
+msgid "conversation"
+msgstr "محادثة"
+
+#: models.py:94
+msgid "Assistant"
+msgstr "المساعد"
+
+#: models.py:95
+msgid "Tool result"
+msgstr "نتيجة أداة"
+
+#: models.py:97
+msgid "Event"
+msgstr "حدث"
+
+#: models.py:132
+msgid "Waiting for confirmation"
+msgstr "بانتظار التأكيد"
+
+#: models.py:133 templates/wagtail_agent/_card.html:46
+msgid "Done"
+msgstr "تم"
+
+#: models.py:134 templates/wagtail_agent/_card.html:50
+msgid "Cancelled"
+msgstr "أُلغي"
+
+#: models.py:135 templates/wagtail_agent/activity.html:37
+msgid "Failed"
+msgstr "فشل"
+
+#: models.py:136
+msgid "Replaced by a newer proposal"
+msgstr "استُبدل باقتراح أحدث"
+
+#: models.py:163
+msgid "Read"
+msgstr "قراءة"
+
+#: models.py:164
+msgid "Change"
+msgstr "تعديل"
+
+#: models.py:167
+msgid "user"
+msgstr "المستخدم"
+
+#: models.py:170
+msgid "tool"
+msgstr "الأداة"
+
+#: models.py:171
+msgid "kind"
+msgstr "النوع"
+
+#: models.py:174
+msgid "result"
+msgstr "النتيجة"
+
+#: models.py:177
+msgid "date"
+msgstr "التاريخ"
+
+#: models.py:181
+msgid "AI agent action"
+msgstr "إجراء وكيل الذكاء الاصطناعي"
+
+#: models.py:182 views.py:557 wagtail_hooks.py:89
+msgid "AI agent activity"
+msgstr "نشاط وكيل الذكاء الاصطناعي"
+
+#: models.py:215
+msgid "Image"
+msgstr "صورة"
+
+#: models.py:216
+msgid "Document"
+msgstr "مستند"
+
+#: providers/base.py:128
+msgid "The AI agent is switched off in Settings → AI agent."
+msgstr "وكيل الذكاء الاصطناعي متوقف من الإعدادات ← وكيل الذكاء الاصطناعي."
+
+#: providers/base.py:131
+#, python-format
+msgid "Unknown AI provider %(name)r."
+msgstr "مزوّد ذكاء اصطناعي غير معروف %(name)r."
+
+#: providers/base.py:135 providers/claude.py:39 providers/claude.py:43
+msgid "No API key is set: add one in Settings → AI agent."
+msgstr "لم يُضبط مفتاح API: أضفه من الإعدادات ← وكيل الذكاء الاصطناعي."
+
+#: providers/base.py:137
+msgid "No model is chosen in Settings → AI agent."
+msgstr "لم يُختر نموذج من الإعدادات ← وكيل الذكاء الاصطناعي."
+
+#: providers/base.py:139
+msgid "No API address is set for this provider."
+msgstr "لم يُضبط عنوان API لهذا المزوّد."
+
+#: providers/base.py:182 providers/claude.py:216
+#, python-format
+msgid "Could not reach the AI provider (%(error)s)."
+msgstr "تعذّر الوصول إلى مزوّد الذكاء الاصطناعي (%(error)s)."
+
+#: providers/claude.py:99
+msgid "The model sent an unreadable tool call. Try again."
+msgstr "أرسل النموذج استدعاء أداة غير مقروء. حاول مرة أخرى."
+
+#: providers/claude.py:201
+msgid "The API key was rejected."
+msgstr "رُفض مفتاح الـAPI."
+
+#: providers/claude.py:203
+#, python-format
+msgid "The API key may not use this model (%(error)s)."
+msgstr "لا يحق لمفتاح الـAPI استخدام هذا النموذج (%(error)s)."
+
+#: providers/claude.py:205
+#, python-format
+msgid "Model not found (%(error)s)."
+msgstr "النموذج غير موجود (%(error)s)."
+
+#: providers/claude.py:207
+msgid "The AI provider is rate limiting requests; try again in a minute."
+msgstr "يحدّ مزوّد الذكاء الاصطناعي من عدد الطلبات؛ حاول بعد دقيقة."
+
+#: providers/claude.py:209
+#, python-format
+msgid "The AI provider refused the request: %(error)s"
+msgstr "رفض مزوّد الذكاء الاصطناعي الطلب: %(error)s"
+
+#: providers/claude.py:211
+#, python-format
+msgid "The AI provider failed (HTTP %(status)s): %(error)s"
+msgstr "تعطّل مزوّد الذكاء الاصطناعي (HTTP %(status)s): %(error)s"
+
+#: templates/wagtail_agent/_card.html:11
+msgid "assumed"
+msgstr "مفترض"
+
+#: templates/wagtail_agent/_card.html:22
+msgid "Open in the editor"
+msgstr "افتح في المحرر"
+
+#: templates/wagtail_agent/_card.html:23 templates/wagtail_agent/_card.html:27
+#: templates/wagtail_agent/_card.html:28
+#: templates/wagtail_agent/_messages.html:32
+#: templates/wagtail_agent/_messages.html:33 views.py:200
+msgid "Preview"
+msgstr "معاينة"
+
+#: templates/wagtail_agent/_card.html:29
+#: templates/wagtail_agent/_messages.html:34 views.py:201
+msgid "Open the preview in a new tab"
+msgstr "افتح المعاينة في تبويب جديد"
+
+#: templates/wagtail_agent/_card.html:37
+#, python-format
+msgid ""
+"This permanently deletes %(counter)s item. It can't be undone. Type "
+"%(counter)s to confirm."
+msgid_plural ""
+"This permanently deletes %(counter)s items. It can't be undone. Type "
+"%(counter)s to confirm."
+msgstr[0] ""
+"يحذف هذا %(counter)s عناصر نهائيًا. لا يمكن التراجع. اكتب %(counter)s "
+"للتأكيد."
+msgstr[1] ""
+"يحذف هذا عنصرًا واحدًا نهائيًا. لا يمكن التراجع. اكتب %(counter)s للتأكيد."
+msgstr[2] ""
+"يحذف هذا %(counter)s عناصر نهائيًا. لا يمكن التراجع. اكتب %(counter)s "
+"للتأكيد."
+msgstr[3] ""
+"يحذف هذا %(counter)s عناصر نهائيًا. لا يمكن التراجع. اكتب %(counter)s "
+"للتأكيد."
+msgstr[4] ""
+"يحذف هذا %(counter)s عناصر نهائيًا. لا يمكن التراجع. اكتب %(counter)s "
+"للتأكيد."
+msgstr[5] ""
+"يحذف هذا %(counter)s عناصر نهائيًا. لا يمكن التراجع. اكتب %(counter)s "
+"للتأكيد."
+
+#: templates/wagtail_agent/_card.html:38
+msgid "Number of items to delete"
+msgstr "عدد العناصر المراد حذفها"
+
+#: templates/wagtail_agent/_card.html:39 tools/bulk.py:248 tools/bulk.py:369
+#: tools/bulk.py:466 tools/deletes.py:183 tools/groups.py:141
+msgid "Delete"
+msgstr "حذف"
+
+#: templates/wagtail_agent/_card.html:40 templates/wagtail_agent/_card.html:43
+msgid "Cancel"
+msgstr "إلغاء"
+
+#: templates/wagtail_agent/_card.html:42
+msgid "Confirm"
+msgstr "تأكيد"
+
+#: templates/wagtail_agent/_card.html:44
+msgid "Nothing is saved until you confirm."
+msgstr "لا يُحفظ شيء حتى تؤكد."
+
+#: templates/wagtail_agent/_card.html:48
+msgid "Failed — nothing was changed."
+msgstr "فشل — لم يتغير شيء."
+
+#: templates/wagtail_agent/_card.html:52
+msgid "Replaced by a newer card"
+msgstr "استُبدلت ببطاقة أحدث"
+
+#: templates/wagtail_agent/_messages.html:52
+msgid "What can I help with?"
+msgstr "بماذا أستطيع مساعدتك؟"
+
+#: templates/wagtail_agent/_messages.html:53
+msgid "Ask about your site's content, users and settings. For example:"
+msgstr "اسأل عن محتوى موقعك ومستخدميه وإعداداته. مثلًا:"
+
+#: templates/wagtail_agent/_messages.html:55
+msgid "Which news pages have unpublished changes?"
+msgstr "ما صفحات الأخبار التي فيها تعديلات غير منشورة؟"
+
+#: templates/wagtail_agent/_messages.html:56
+msgid "What fields does a news page have?"
+msgstr "ما الحقول الموجودة في صفحة الخبر؟"
+
+#: templates/wagtail_agent/_messages.html:57
+msgid "Which groups can publish pages, and who is in them?"
+msgstr "ما المجموعات التي تستطيع نشر الصفحات، ومن أعضاؤها؟"
+
+#: templates/wagtail_agent/activity.html:8
+msgid "Every tool the AI agent ran, for whom, and with what result."
+msgstr "كل أداة شغّلها وكيل الذكاء الاصطناعي، ولمن، وبأي نتيجة."
+
+#: templates/wagtail_agent/activity.html:13
+msgid "Filter"
+msgstr "تصفية"
+
+#: templates/wagtail_agent/activity.html:14
+msgid "Clear"
+msgstr "مسح"
+
+#: templates/wagtail_agent/activity.html:21
+msgid "Date"
+msgstr "التاريخ"
+
+#: templates/wagtail_agent/activity.html:25
+msgid "Result"
+msgstr "النتيجة"
+
+#: templates/wagtail_agent/activity.html:26
+msgid "Asked"
+msgstr "الطلب"
+
+#: templates/wagtail_agent/activity.html:35
+msgid "Arguments"
+msgstr "المدخلات"
+
+#: templates/wagtail_agent/activity.html:45
+msgid "Newer"
+msgstr "الأحدث"
+
+#: templates/wagtail_agent/activity.html:46
+#, python-format
+msgid "Page %(number)s of %(count)s"
+msgstr "الصفحة %(number)s من %(count)s"
+
+#: templates/wagtail_agent/activity.html:47
+msgid "Older"
+msgstr "الأقدم"
+
+#: templates/wagtail_agent/activity.html:51
+msgid "No activity yet."
+msgstr "لا يوجد نشاط بعد."
+
+#: templates/wagtail_agent/chat.html:22
+msgid "Conversations"
+msgstr "المحادثات"
+
+#: templates/wagtail_agent/chat.html:23 templates/wagtail_agent/chat.html:26
+#: views.py:199
+msgid "New conversation"
+msgstr "محادثة جديدة"
+
+#: templates/wagtail_agent/chat.html:35
+msgid "Open the AI agent settings"
+msgstr "افتح إعدادات وكيل الذكاء الاصطناعي"
+
+#: templates/wagtail_agent/chat.html:35
+msgid "Ask an administrator to set it up."
+msgstr "اطلب من أحد المشرفين إعداده."
+
+#: templates/wagtail_agent/chat.html:46
+msgid "Message"
+msgstr "الرسالة"
+
+#: templates/wagtail_agent/chat.html:48
+msgid "Ask the assistant…  (Enter to send, Shift+Enter for a new line)"
+msgstr "اسأل المساعد… اضغط Enter للإرسال وShift+Enter لسطر جديد"
+
+#: templates/wagtail_agent/chat.html:54
+msgid "Attach files"
+msgstr "إرفاق ملفات"
+
+#: templates/wagtail_agent/chat.html:56 views.py:198
+#, python-format
+msgid "%(today)s of %(budget)s tokens used today"
+msgstr "استُخدم %(today)s من %(budget)s رمز اليوم"
+
+#: templates/wagtail_agent/chat.html:56 views.py:197
+#, python-format
+msgid "%(today)s tokens used today"
+msgstr "استُخدم %(today)s رمز اليوم"
+
+#: templates/wagtail_agent/chat.html:60
+msgid "Delete conversation"
+msgstr "احذف المحادثة"
+
+#: templates/wagtail_agent/chat.html:62 views.py:194
+msgid "Send"
+msgstr "إرسال"
+
+#: templates/wagtail_agent/chat.html:67
+msgid "Delete this conversation?"
+msgstr "حذف هذه المحادثة؟"
+
+#: templates/wagtail_agent/emails/invitation.txt:1
+#, python-format
+msgid "%(inviter)s has created an account for you on %(site_name)s."
+msgstr "أنشأ %(inviter)s حسابًا لك في %(site_name)s."
+
+#: templates/wagtail_agent/emails/invitation.txt:3
+msgid "Choose your password with this link:"
+msgstr "اختر كلمة المرور من هذا الرابط:"
+
+#: templates/wagtail_agent/emails/invitation.txt:6
+msgid "Your username:"
+msgstr "اسم المستخدم:"
+
+#: templates/wagtail_agent/emails/invitation.txt:8
+msgid ""
+"The link works once. If it has expired, use “Forgotten password?” on the "
+"login page."
+msgstr ""
+"يعمل الرابط مرة واحدة. إن انتهت صلاحيته فاستخدم «نسيت كلمة المرور؟» في صفحة "
+"الدخول."
+
+#: templates/wagtail_agent/emails/invitation_subject.txt:1
+#, python-format
+msgid "You have an account on %(site_name)s"
+msgstr "لديك حساب في %(site_name)s"
+
+#: templates/wagtail_agent/settings.html:8
+msgid ""
+"The AI agent answers in the AI assistant chat. Choose a provider and a model"
+" that can call tools, paste the API key, test the connection, then save."
+msgstr ""
+"يجيب وكيل الذكاء الاصطناعي في محادثة المساعد. اختر مزوّدًا ونموذجًا يدعم "
+"استدعاء الأدوات، والصق مفتاح الـAPI، واختبر الاتصال، ثم احفظ."
+
+#: templates/wagtail_agent/settings.html:12
+#, python-format
+msgid ""
+"The API key comes from the <code>%(env_name)s</code> environment variable."
+msgstr "يُؤخذ مفتاح الـAPI من متغير البيئة <code>%(env_name)s</code>."
+
+#: templates/wagtail_agent/settings.html:19
+msgid "Connected."
+msgstr "تم الاتصال."
+
+#: templates/wagtail_agent/settings.html:20
+#, python-format
+msgid "%(label)s answered in %(seconds)s s."
+msgstr "أجاب %(label)s خلال %(seconds)s ث."
+
+#: templates/wagtail_agent/settings.html:21
+#, python-format
+msgid "%(tokens)s tokens used."
+msgstr "استُخدم %(tokens)s رمز."
+
+#: templates/wagtail_agent/settings.html:22
+msgid "Save to start using it."
+msgstr "احفظ لتبدأ باستخدامه."
+
+#: templates/wagtail_agent/settings.html:26
+msgid "The connection failed."
+msgstr "فشل الاتصال."
+
+#: templates/wagtail_agent/settings.html:36
+msgid "Get an API key from this provider"
+msgstr "احصل على مفتاح API من هذا المزوّد"
+
+#: templates/wagtail_agent/settings.html:38
+msgid "Test connection"
+msgstr "اختبر الاتصال"
+
+#: templates/wagtail_agent/settings.html:39
+msgid "Save"
+msgstr "حفظ"
+
+#: templates/wagtail_agent/settings.html:49
+msgid "Other… (type the model id)"
+msgstr "أخرى… (اكتب معرّف النموذج)"
+
+#: templates/wagtail_agent/settings.html:50
+msgid "Paste the API key to load the models it can use."
+msgstr "الصق مفتاح الـAPI لتحميل النماذج المتاحة له."
+
+#: templates/wagtail_agent/settings.html:51
+msgid "Loading models…"
+msgstr "جارٍ تحميل النماذج…"
+
+#: templates/wagtail_agent/settings.html:52
+msgid "Couldn't load the models."
+msgstr "تعذّر تحميل النماذج."
+
+#: templates/wagtail_agent/settings.html:53
+#, python-format
+msgid "%%(n)s models available."
+msgstr "%%(n)s نموذج متاح."
+
+#: tools/base.py:39
+#, python-format
+msgid "Found: %(count)s"
+msgstr "النتائج: %(count)s"
+
+#: tools/bulk.py:97 tools/pages.py:421
+msgid "Action"
+msgstr "الإجراء"
+
+#: tools/bulk.py:99
+msgid "Items"
+msgstr "العناصر"
+
+#: tools/bulk.py:107
+msgid "In all"
+msgstr "المجموع"
+
+#: tools/bulk.py:107
+#, python-format
+msgid "%(count)s, with child pages"
+msgstr "%(count)s، مع الصفحات الفرعية"
+
+#: tools/bulk.py:111
+msgid "Skipped"
+msgstr "مستثناة"
+
+#: tools/bulk.py:114 tools/deletes.py:56
+msgid "Deleting is permanent: Wagtail has no recycle bin."
+msgstr "الحذف نهائي: لا توجد سلة محذوفات في Wagtail."
+
+#: tools/bulk.py:116
+#, python-format
+msgid "%(action)s: %(count)s items"
+msgstr "%(action)s: %(count)s عناصر"
+
+#: tools/bulk.py:128
+msgid ""
+"Some items changed or disappeared since this card was made. Ask the "
+"assistant again."
+msgstr ""
+"تغيّرت بعض العناصر أو اختفت بعد إنشاء هذه البطاقة. اطلب من المساعد مرة أخرى."
+
+#: tools/bulk.py:132
+#, python-format
+msgid "“%(item)s” can no longer be changed: %(reason)s"
+msgstr "لم يعد ممكنًا تعديل «%(item)s»: %(reason)s"
+
+#: tools/bulk.py:138
+#, python-format
+msgid "%(action)s: done for %(count)s items."
+msgstr "%(action)s: تم لـ %(count)s عناصر."
+
+#: tools/bulk.py:160
+msgid "Change many pages"
+msgstr "تعديل صفحات كثيرة"
+
+#: tools/bulk.py:245 tools/bulk.py:369 tools/groups.py:136 tools/pages.py:105
+#: tools/snippets.py:100
+msgid "Publish"
+msgstr "النشر"
+
+#: tools/bulk.py:246
+msgid "Unpublish"
+msgstr "إلغاء النشر"
+
+#: tools/bulk.py:247
+msgid "Move"
+msgstr "نقل"
+
+#: tools/bulk.py:249 tools/bulk.py:464
+msgid "Add tags"
+msgstr "إضافة وسوم"
+
+#: tools/bulk.py:250 tools/bulk.py:465
+msgid "Remove tags"
+msgstr "إزالة وسوم"
+
+#: tools/bulk.py:251 tools/bulk.py:369
+msgid "Change fields"
+msgstr "تعديل حقول"
+
+#: tools/bulk.py:260
+msgid "locked"
+msgstr "مقفلة"
+
+#: tools/bulk.py:263 tools/bulk.py:379
+msgid "you may not publish it"
+msgstr "لا يحق لك نشرها"
+
+#: tools/bulk.py:265 tools/bulk.py:381
+msgid "already live"
+msgstr "منشورة بالفعل"
+
+#: tools/bulk.py:267
+msgid "has [confirm: …] points"
+msgstr "فيها نقاط [confirm: …]"
+
+#: tools/bulk.py:270
+msgid "not live"
+msgstr "غير منشورة"
+
+#: tools/bulk.py:272
+msgid "you may not unpublish it"
+msgstr "لا يحق لك إلغاء نشرها"
+
+#: tools/bulk.py:278
+msgid "can't go there"
+msgstr "لا يمكن نقلها إلى هناك"
+
+#: tools/bulk.py:281 tools/bulk.py:384 tools/bulk.py:474
+msgid "you may not delete it"
+msgstr "لا يحق لك حذفه"
+
+#: tools/bulk.py:284 tools/bulk.py:386
+msgid "you may not edit it"
+msgstr "لا يحق لك تعديله"
+
+#: tools/bulk.py:288
+msgid "has no tags"
+msgstr "بلا وسوم"
+
+#: tools/bulk.py:329
+msgid "Change many snippets"
+msgstr "تعديل مقاطع كثيرة"
+
+#: tools/bulk.py:377
+msgid "has no drafts"
+msgstr "بلا مسودات"
+
+#: tools/bulk.py:415
+msgid "Change many images or documents"
+msgstr "تعديل صور أو مستندات كثيرة"
+
+#: tools/bulk.py:463
+msgid "Move to a collection"
+msgstr "النقل إلى مجموعة وسائط"
+
+#: tools/bulk.py:474
+msgid "you may not change it"
+msgstr "لا يحق لك تعديله"
+
+#: tools/bulk.py:507
+msgid "Change many users"
+msgstr "تعديل مستخدمين كثيرين"
+
+#: tools/bulk.py:567
+msgid "Deactivate"
+msgstr "تعطيل"
+
+#: tools/bulk.py:568
+msgid "Activate"
+msgstr "تفعيل"
+
+#: tools/bulk.py:569
+#, python-format
+msgid "Add to “%(group)s”"
+msgstr "إضافة إلى «%(group)s»"
+
+#: tools/bulk.py:570
+#, python-format
+msgid "Remove from “%(group)s”"
+msgstr "إزالة من «%(group)s»"
+
+#: tools/bulk.py:580
+msgid "that's you"
+msgstr "هذا أنت"
+
+#: tools/bulk.py:582
+msgid "a superuser"
+msgstr "مدير عام"
+
+#: tools/content.py:475
+#, python-format
+msgid "%(count)s blocks: %(kinds)s"
+msgstr "%(count)s كتل: %(kinds)s"
+
+#: tools/content.py:484 tools/redirects.py:129
+msgid "Yes"
+msgstr "نعم"
+
+#: tools/content.py:484 tools/redirects.py:129
+msgid "No"
+msgstr "لا"
+
+#: tools/content.py:511
+#, python-format
+msgid "%(count)s items"
+msgstr "%(count)s عناصر"
+
+#: tools/deletes.py:49 tools/deletes.py:52 tools/deletes.py:122
+msgid "Used in"
+msgstr "مستخدم في"
+
+#: tools/deletes.py:49 tools/deletes.py:123
+msgid "Nowhere"
+msgstr "لا مكان"
+
+#: tools/deletes.py:51
+#, python-format
+msgid "and %(count)s more"
+msgstr "و%(count)s أخرى"
+
+#: tools/deletes.py:64
+msgid "Delete page"
+msgstr "حذف صفحة"
+
+#: tools/deletes.py:104 tools/pages.py:323 tools/pages.py:413
+#: tools/pages.py:477 tools/pages.py:528 tools/pages.py:653
+#: tools/translate.py:138
+msgid "Page"
+msgstr "الصفحة"
+
+#: tools/deletes.py:109
+msgid "With its child pages"
+msgstr "مع صفحاتها الفرعية"
+
+#: tools/deletes.py:133
+#, python-format
+msgid ""
+"%(count)s of these pages is live. To take it offline but keep it, unpublish "
+"it instead."
+msgid_plural ""
+"%(count)s of these pages are live. To take them offline but keep them, "
+"unpublish instead."
+msgstr[0] ""
+"%(count)s من هذه الصفحات منشورة. لإخفائها مع الإبقاء عليها، ألغِ نشرها بدلًا"
+" من حذفها."
+msgstr[1] ""
+"إحدى هذه الصفحات منشورة. لإخفائها مع الإبقاء عليها، ألغِ نشرها بدلًا من "
+"حذفها."
+msgstr[2] ""
+"%(count)s من هذه الصفحات منشورة. لإخفائها مع الإبقاء عليها، ألغِ نشرها بدلًا"
+" من حذفها."
+msgstr[3] ""
+"%(count)s من هذه الصفحات منشورة. لإخفائها مع الإبقاء عليها، ألغِ نشرها بدلًا"
+" من حذفها."
+msgstr[4] ""
+"%(count)s من هذه الصفحات منشورة. لإخفائها مع الإبقاء عليها، ألغِ نشرها بدلًا"
+" من حذفها."
+msgstr[5] ""
+"%(count)s من هذه الصفحات منشورة. لإخفائها مع الإبقاء عليها، ألغِ نشرها بدلًا"
+" من حذفها."
+
+#: tools/deletes.py:140
+msgid "Links to these pages from elsewhere will break."
+msgstr "ستتعطل الروابط إلى هذه الصفحات من الأماكن الأخرى."
+
+#: tools/deletes.py:143
+#, python-format
+msgid "Its %(count)s translations are not deleted."
+msgstr "لن تُحذف ترجماتها (%(count)s)."
+
+#: tools/deletes.py:145
+msgid "Its aliases are deleted with it."
+msgstr "تُحذف نسخها المستعارة معها."
+
+#: tools/deletes.py:147 tools/deletes.py:186
+#, python-format
+msgid "Delete “%(title)s”"
+msgstr "حذف «%(title)s»"
+
+#: tools/deletes.py:158
+msgid "The pages changed since this card was made. Ask the assistant again."
+msgstr "تغيّرت الصفحات بعد إنشاء هذه البطاقة. اطلب من المساعد مرة أخرى."
+
+#: tools/deletes.py:162
+#, python-format
+msgid "Deleted “%(title)s” and its %(count)s child pages."
+msgstr "حُذفت «%(title)s» وصفحاتها الفرعية (%(count)s)."
+
+#: tools/deletes.py:164 tools/deletes.py:198
+#, python-format
+msgid "Deleted “%(title)s”."
+msgstr "حُذف «%(title)s»."
+
+#: tools/deletes.py:203
+msgid "Delete snippet"
+msgstr "حذف مقطع"
+
+#: tools/deletes.py:254
+msgid "Pages and snippets that use it will show nothing in its place."
+msgstr "الصفحات والمقاطع التي تستخدمه لن تعرض شيئًا مكانه."
+
+#: tools/deletes.py:259
+msgid "Delete image"
+msgstr "حذف صورة"
+
+#: tools/deletes.py:266
+msgid "Delete document"
+msgstr "حذف مستند"
+
+#: tools/deletes.py:273
+msgid "Delete collection"
+msgstr "حذف مجموعة وسائط"
+
+#: tools/deletes.py:312
+msgid "Delete redirect"
+msgstr "حذف تحويل"
+
+#: tools/deletes.py:338
+msgid "Delete group"
+msgstr "حذف مجموعة"
+
+#: tools/deletes.py:364
+msgid "Members"
+msgstr "الأعضاء"
+
+#: tools/deletes.py:365
+#, python-format
+msgid "Its %(count)s members lose what the group allowed them to do."
+msgstr "سيفقد أعضاؤها (%(count)s) ما كانت المجموعة تسمح لهم به."
+
+#: tools/deletes.py:371
+msgid "Delete user"
+msgstr "حذف مستخدم"
+
+#: tools/deletes.py:403
+msgid ""
+"Deactivating the account instead keeps their history and authorship. Ask the"
+" assistant to deactivate them."
+msgstr ""
+"تعطيل الحساب بدلًا من حذفه يحفظ سجله ونسبة المحتوى إليه. اطلب من المساعد "
+"تعطيله."
+
+#: tools/deletes.py:409
+msgid "Owns"
+msgstr "يملك"
+
+#: tools/deletes.py:409
+#, python-format
+msgid "%(count)s pages"
+msgstr "%(count)s صفحات"
+
+#: tools/deletes.py:410
+#, python-format
+msgid "Their %(count)s pages will have no owner."
+msgstr "ستبقى صفحاته (%(count)s) بلا مالك."
+
+#: tools/groups.py:134
+msgid "Add"
+msgstr "إضافة"
+
+#: tools/groups.py:135
+msgid "Edit"
+msgstr "تعديل"
+
+#: tools/groups.py:137
+msgid "Bulk delete"
+msgstr "حذف جماعي"
+
+#: tools/groups.py:138
+msgid "Lock"
+msgstr "قفل"
+
+#: tools/groups.py:139
+msgid "Unlock"
+msgstr "فك القفل"
+
+#: tools/groups.py:140
+msgid "Choose"
+msgstr "اختيار"
+
+#: tools/groups.py:143
+msgid "images"
+msgstr "الصور"
+
+#: tools/groups.py:143
+msgid "documents"
+msgstr "المستندات"
+
+#: tools/groups.py:148
+msgid "Admin access"
+msgstr "الدخول إلى لوحة الإدارة"
+
+#: tools/groups.py:151
+#, python-format
+msgid "%(action)s: pages under “%(page)s”"
+msgstr "%(action)s: الصفحات تحت «%(page)s»"
+
+#: tools/groups.py:156
+#, python-format
+msgid "%(action)s: %(kind)s in “%(collection)s”"
+msgstr "%(action)s: %(kind)s في «%(collection)s»"
+
+#: tools/groups.py:236
+msgid "List permissions"
+msgstr "قائمة الصلاحيات"
+
+#: tools/groups.py:257
+#, python-format
+msgid "%(count)s permissions"
+msgstr "%(count)s صلاحية"
+
+#: tools/groups.py:262
+msgid "Create group"
+msgstr "إنشاء مجموعة"
+
+#: tools/groups.py:290 tools/groups.py:356 tools/media.py:272
+#: tools/media.py:315
+msgid "Name"
+msgstr "الاسم"
+
+#: tools/groups.py:291
+#, python-format
+msgid "Create group “%(name)s”"
+msgstr "إنشاء المجموعة «%(name)s»"
+
+#: tools/groups.py:299
+#, python-format
+msgid "Created group “%(name)s” (id %(id)s)."
+msgstr "أُنشئت المجموعة «%(name)s» (المعرّف %(id)s)."
+
+#: tools/groups.py:306
+msgid "Edit group"
+msgstr "تعديل مجموعة"
+
+#: tools/groups.py:360
+#, python-format
+msgid "Change group “%(name)s”"
+msgstr "تعديل المجموعة «%(name)s»"
+
+#: tools/groups.py:362
+#, python-format
+msgid "This changes what its %(count)s members can do."
+msgstr "يغيّر هذا ما يستطيع أعضاؤها (%(count)s) فعله."
+
+#: tools/groups.py:372
+#, python-format
+msgid "Changed group “%(name)s”."
+msgstr "عُدّلت المجموعة «%(name)s»."
+
+#: tools/media.py:80
+msgid "File"
+msgstr "الملف"
+
+#: tools/media.py:81 tools/media.py:171 tools/pages.py:594
+msgid "Title"
+msgstr "العنوان"
+
+#: tools/media.py:82 tools/media.py:175
+msgid "Collection"
+msgstr "المجموعة"
+
+#: tools/media.py:85 tools/media.py:178
+msgid "Description (alt text)"
+msgstr "الوصف (النص البديل)"
+
+#: tools/media.py:87 tools/media.py:182
+msgid "Tags"
+msgstr "الوسوم"
+
+#: tools/media.py:88
+#, python-format
+msgid "Add image “%(title)s”"
+msgstr "إضافة الصورة «%(title)s»"
+
+#: tools/media.py:88
+#, python-format
+msgid "Add document “%(title)s”"
+msgstr "إضافة المستند «%(title)s»"
+
+#: tools/media.py:113
+#, python-format
+msgid "Added “%(title)s” (id %(id)s)."
+msgstr "أُضيف «%(title)s» (المعرّف %(id)s)."
+
+#: tools/media.py:121
+msgid "Add image"
+msgstr "إضافة صورة"
+
+#: tools/media.py:142
+msgid "Add document"
+msgstr "إضافة مستند"
+
+#: tools/media.py:193 tools/pages.py:331 tools/snippets.py:240
+#, python-format
+msgid "Edit “%(title)s”"
+msgstr "تعديل «%(title)s»"
+
+#: tools/media.py:203
+#, python-format
+msgid "Changed “%(title)s”."
+msgstr "عُدّل «%(title)s»."
+
+#: tools/media.py:211
+msgid "Edit image"
+msgstr "تعديل صورة"
+
+#: tools/media.py:228
+msgid "Edit document"
+msgstr "تعديل مستند"
+
+#: tools/media.py:244
+msgid "Create collection"
+msgstr "إنشاء مجموعة وسائط"
+
+#: tools/media.py:273 tools/pages.py:233 tools/pages.py:593
+msgid "Under"
+msgstr "تحت"
+
+#: tools/media.py:275
+#, python-format
+msgid "Create collection “%(name)s”"
+msgstr "إنشاء مجموعة الوسائط «%(name)s»"
+
+#: tools/media.py:281
+#, python-format
+msgid "Created collection “%(name)s” (id %(id)s)."
+msgstr "أُنشئت مجموعة الوسائط «%(name)s» (المعرّف %(id)s)."
+
+#: tools/media.py:288
+msgid "Rename collection"
+msgstr "إعادة تسمية مجموعة وسائط"
+
+#: tools/media.py:316
+#, python-format
+msgid "Rename collection “%(name)s”"
+msgstr "إعادة تسمية مجموعة الوسائط «%(name)s»"
+
+#: tools/media.py:323
+#, python-format
+msgid "Renamed the collection to “%(name)s”."
+msgstr "أُعيدت تسمية مجموعة الوسائط إلى «%(name)s»."
+
+#: tools/pages.py:105 tools/pages.py:107 tools/snippets.py:103
+#: tools/translate.py:143 tools/users.py:259
+msgid "Then"
+msgstr "ثم"
+
+#: tools/pages.py:108
+#, python-format
+msgid "Submit to “%(workflow)s” for moderation"
+msgstr "الإرسال إلى «%(workflow)s» للمراجعة"
+
+#: tools/pages.py:121 tools/snippets.py:162
+msgid ""
+"The content has points marked [confirm: …] for you to check before "
+"publishing."
+msgstr "في المحتوى نقاط معلَّمة بـ [confirm: …] عليك مراجعتها قبل النشر."
+
+#: tools/pages.py:129 tools/snippets.py:87 tools/snippets.py:322
+msgid "published"
+msgstr "ونُشرت"
+
+#: tools/pages.py:132 tools/snippets.py:90 tools/snippets.py:325
+msgid "submitted for moderation"
+msgstr "وأُرسلت للمراجعة"
+
+#: tools/pages.py:133 tools/snippets.py:92
+msgid "saved as a draft"
+msgstr "وحُفظت مسودةً"
+
+#: tools/pages.py:184
+msgid "Create page"
+msgstr "إنشاء صفحة"
+
+#: tools/pages.py:241 tools/snippets.py:167
+#, python-format
+msgid "Create %(type)s “%(title)s”"
+msgstr "إنشاء %(type)s «%(title)s»"
+
+#: tools/pages.py:255 tools/snippets.py:179
+#, python-format
+msgid "Created “%(title)s”, %(outcome)s."
+msgstr "أُنشئت «%(title)s» %(outcome)s."
+
+#: tools/pages.py:267 tools/pages.py:426
+msgid ""
+"Publishing at a future time needs the publish_scheduled command to run "
+"regularly (cron)."
+msgstr "النشر في وقت لاحق يتطلب تشغيل الأمر publish_scheduled بانتظام (cron)."
+
+#: tools/pages.py:276
+msgid "Edit page"
+msgstr "تعديل صفحة"
+
+#: tools/pages.py:318
+#, python-format
+msgid ""
+"%(user)s has unpublished changes on this page; they are kept in the new "
+"draft."
+msgstr ""
+"لدى %(user)s تعديلات غير منشورة على هذه الصفحة؛ ستبقى في المسودة الجديدة."
+
+#: tools/pages.py:322
+msgid "The page is in moderation; saving changes may restart its workflow."
+msgstr "الصفحة قيد المراجعة؛ قد يعيد حفظ التعديلات بدء سير العمل."
+
+#: tools/pages.py:347 tools/snippets.py:262
+#, python-format
+msgid "Changed “%(title)s”, %(outcome)s."
+msgstr "عُدّلت «%(title)s» %(outcome)s."
+
+#: tools/pages.py:360
+msgid ""
+"The page was changed by someone else since this card was made. Ask the "
+"assistant again."
+msgstr "عدّل شخص آخر الصفحة بعد إنشاء هذه البطاقة. اطلب من المساعد مرة أخرى."
+
+#: tools/pages.py:369
+msgid "Publish page"
+msgstr "نشر صفحة"
+
+#: tools/pages.py:417
+#, python-format
+msgid "Publish on %(date)s"
+msgstr "النشر في %(date)s"
+
+#: tools/pages.py:419
+msgid "Publish now"
+msgstr "النشر الآن"
+
+#: tools/pages.py:428 tools/snippets.py:311
+#, python-format
+msgid "Publish “%(title)s”"
+msgstr "نشر «%(title)s»"
+
+#: tools/pages.py:430
+#, python-format
+msgid "Submit “%(title)s” for moderation"
+msgstr "إرسال «%(title)s» للمراجعة"
+
+#: tools/pages.py:444 tools/snippets.py:327
+#, python-format
+msgid "“%(title)s” %(outcome)s."
+msgstr "«%(title)s» %(outcome)s."
+
+#: tools/pages.py:452
+msgid "Unpublish page"
+msgstr "إلغاء نشر صفحة"
+
+#: tools/pages.py:481
+msgid "Also"
+msgstr "وأيضًا"
+
+#: tools/pages.py:481
+#, python-format
+msgid "%(count)s live child pages"
+msgstr "%(count)s صفحة فرعية منشورة"
+
+#: tools/pages.py:483
+#, python-format
+msgid "Unpublish “%(title)s”"
+msgstr "إلغاء نشر «%(title)s»"
+
+#: tools/pages.py:491
+#, python-format
+msgid "“%(title)s” is no longer live."
+msgstr "لم تعد «%(title)s» منشورة."
+
+#: tools/pages.py:502
+msgid "Move page"
+msgstr "نقل صفحة"
+
+#: tools/pages.py:529
+msgid "New parent"
+msgstr "الأصل الجديد"
+
+#: tools/pages.py:533
+#, python-format
+msgid "Its %(count)s child pages move with it."
+msgstr "تنتقل معها صفحاتها الفرعية (%(count)s)."
+
+#: tools/pages.py:535
+msgid "The page's address changes; links to the old address may break."
+msgstr "يتغير عنوان الصفحة؛ قد تتعطل الروابط إلى العنوان القديم."
+
+#: tools/pages.py:536
+#, python-format
+msgid "Move “%(title)s”"
+msgstr "نقل «%(title)s»"
+
+#: tools/pages.py:542
+#, python-format
+msgid "Moved “%(title)s” under “%(parent)s”."
+msgstr "نُقلت «%(title)s» تحت «%(parent)s»."
+
+#: tools/pages.py:550
+msgid "Copy page"
+msgstr "نسخ صفحة"
+
+#: tools/pages.py:592
+msgid "Copy of"
+msgstr "نسخة من"
+
+#: tools/pages.py:595
+msgid "Slug"
+msgstr "المعرّف في الرابط"
+
+#: tools/pages.py:600
+msgid "With"
+msgstr "مع"
+
+#: tools/pages.py:601
+#, python-format
+msgid "%(count)s child pages"
+msgstr "%(count)s صفحة فرعية"
+
+#: tools/pages.py:605
+#, python-format
+msgid "Copy “%(title)s”"
+msgstr "نسخ «%(title)s»"
+
+#: tools/pages.py:618
+#, python-format
+msgid "Copied to “%(title)s”."
+msgstr "نُسخت إلى «%(title)s»."
+
+#: tools/pages.py:626
+msgid "Restore revision"
+msgstr "استعادة نسخة"
+
+#: tools/pages.py:655
+msgid "Restore"
+msgstr "استعادة"
+
+#: tools/pages.py:656
+#, python-format
+msgid "Revision of %(date)s by %(user)s"
+msgstr "نسخة %(date)s بواسطة %(user)s"
+
+#: tools/pages.py:665
+#, python-format
+msgid "Restore an earlier version of “%(title)s”"
+msgstr "استعادة نسخة سابقة من «%(title)s»"
+
+#: tools/pages.py:667
+msgid "It is saved as a new draft; publish it to make it live."
+msgstr "تُحفظ مسودةً جديدة؛ انشرها لتظهر على الموقع."
+
+#: tools/pages.py:677
+#, python-format
+msgid "Restored an earlier version of “%(title)s” as a draft."
+msgstr "استُعيدت نسخة سابقة من «%(title)s» مسودةً."
+
+#: tools/pages.py:692
+msgid "Read page history"
+msgstr "قراءة سجل الصفحة"
+
+#: tools/pages.py:720
+#, python-format
+msgid "%(count)s revisions"
+msgstr "%(count)s نسخ"
+
+#: tools/pages.py:725
+msgid "Show preview"
+msgstr "عرض المعاينة"
+
+#: tools/pages.py:758
+msgid "Question"
+msgstr "سؤال"
+
+#: tools/read.py:54
+msgid "Site overview"
+msgstr "نظرة عامة على الموقع"
+
+#: tools/read.py:98
+#, python-format
+msgid "%(sites)s sites, %(types)s page types"
+msgstr "المواقع: %(sites)s، أنواع الصفحات: %(types)s"
+
+#: tools/read.py:106
+msgid "Read content type"
+msgstr "قراءة نوع المحتوى"
+
+#: tools/read.py:158
+msgid "Search pages"
+msgstr "البحث في الصفحات"
+
+#: tools/read.py:212
+msgid "Read page"
+msgstr "قراءة صفحة"
+
+#: tools/read.py:263
+msgid "List snippet types"
+msgstr "أنواع المقاطع"
+
+#: tools/read.py:289
+msgid "Search snippets"
+msgstr "البحث في المقاطع"
+
+#: tools/read.py:334
+msgid "Read snippet"
+msgstr "قراءة مقطع"
+
+#: tools/read.py:429
+msgid "Search images"
+msgstr "البحث في الصور"
+
+#: tools/read.py:439
+msgid "Search documents"
+msgstr "البحث في المستندات"
+
+#: tools/read.py:449
+msgid "List collections"
+msgstr "المجموعات في مكتبة الوسائط"
+
+#: tools/read.py:482
+msgid "Search users"
+msgstr "البحث في المستخدمين"
+
+#: tools/read.py:538
+msgid "List groups"
+msgstr "مجموعات المستخدمين"
+
+#: tools/redirects.py:47
+msgid "Search redirects"
+msgstr "البحث في التحويلات"
+
+#: tools/redirects.py:128
+msgid "Site"
+msgstr "الموقع"
+
+#: tools/redirects.py:128
+msgid "All sites"
+msgstr "كل المواقع"
+
+#: tools/redirects.py:129
+msgid "Permanent"
+msgstr "دائم"
+
+#: tools/redirects.py:135
+msgid "Create redirect"
+msgstr "إنشاء تحويل"
+
+#: tools/redirects.py:146
+#, python-format
+msgid "Redirect %(path)s"
+msgstr "تحويل %(path)s"
+
+#: tools/redirects.py:152
+#, python-format
+msgid "Redirect from %(path)s created."
+msgstr "أُنشئ التحويل من %(path)s."
+
+#: tools/redirects.py:157
+msgid "Edit redirect"
+msgstr "تعديل تحويل"
+
+#: tools/redirects.py:176
+#, python-format
+msgid "Change redirect %(path)s"
+msgstr "تعديل التحويل %(path)s"
+
+#: tools/redirects.py:182
+#, python-format
+msgid "Redirect from %(path)s changed."
+msgstr "عُدّل التحويل من %(path)s."
+
+#: tools/snippets.py:93
+msgid "saved"
+msgstr "وحُفظت"
+
+#: tools/snippets.py:98
+msgid "Saved live as soon as you confirm (this snippet type has no drafts)"
+msgstr "يُحفظ وينشر فور التأكيد (هذا النوع من المقاطع بلا مسودات)"
+
+#: tools/snippets.py:99
+msgid "Saved as a draft"
+msgstr "يُحفظ مسودةً"
+
+#: tools/snippets.py:101
+msgid "Submit for moderation"
+msgstr "الإرسال للمراجعة"
+
+#: tools/snippets.py:115
+msgid "Create snippet"
+msgstr "إنشاء مقطع"
+
+#: tools/snippets.py:190
+msgid "Edit snippet"
+msgstr "تعديل مقطع"
+
+#: tools/snippets.py:232 tools/snippets.py:309 tools/translate.py:208
+msgid "Snippet"
+msgstr "المقطع"
+
+#: tools/snippets.py:250
+msgid "The snippet no longer exists."
+msgstr "لم يعد المقطع موجودًا."
+
+#: tools/snippets.py:257 tools/snippets.py:319
+msgid ""
+"The snippet was changed by someone else since this card was made. Ask again."
+msgstr "عدّل شخص آخر المقطع بعد إنشاء هذه البطاقة. اطلب مرة أخرى."
+
+#: tools/snippets.py:273
+msgid "Publish snippet"
+msgstr "نشر مقطع"
+
+#: tools/translate.py:54
+msgid "Update the existing translation"
+msgstr "تحديث الترجمة الموجودة"
+
+#: tools/translate.py:54
+msgid "Create the translation"
+msgstr "إنشاء الترجمة"
+
+#: tools/translate.py:85
+msgid "Translate page"
+msgstr "ترجمة صفحة"
+
+#: tools/translate.py:144
+msgid "Publish the translations"
+msgstr "نشر الترجمات"
+
+#: tools/translate.py:144
+msgid "Save them as drafts"
+msgstr "حفظها مسودات"
+
+#: tools/translate.py:149 tools/translate.py:209
+#, python-format
+msgid "Translate “%(title)s”"
+msgstr "ترجمة «%(title)s»"
+
+#: tools/translate.py:151
+msgid ""
+"Each translation can take up to a minute; the answer appears when they are "
+"done."
+msgstr "قد تستغرق كل ترجمة حتى دقيقة؛ ستظهر الإجابة عند انتهائها."
+
+#: tools/translate.py:162 tools/translate.py:218
+#, python-format
+msgid "Translated “%(title)s”: %(outcome)s."
+msgstr "تُرجمت «%(title)s»: %(outcome)s."
+
+#: tools/translate.py:169
+msgid "Translate snippet"
+msgstr "ترجمة مقطع"
+
+#: tools/users.py:55
+#, python-format
+msgid "This site's email backend (%(backend)s) doesn't really send email."
+msgstr "خادم البريد في هذا الموقع (%(backend)s) لا يرسل البريد فعليًا."
+
+#: tools/users.py:99
+#, python-format
+msgid "The invitation to %(email)s could not be sent: %(error)s"
+msgstr "تعذّر إرسال الدعوة إلى %(email)s: %(error)s"
+
+#: tools/users.py:133
+msgid "Create users"
+msgstr "إنشاء مستخدمين"
+
+#: tools/users.py:240
+msgid "no groups"
+msgstr "بلا مجموعات"
+
+#: tools/users.py:241
+msgid "superuser"
+msgstr "مدير عام"
+
+#: tools/users.py:253
+msgid ""
+"Password reset is turned off on this site, so no invitation is sent: an "
+"administrator must set passwords."
+msgstr ""
+"استعادة كلمة المرور معطّلة في هذا الموقع، فلن تُرسل دعوات: على أحد المشرفين "
+"تعيين كلمات المرور."
+
+#: tools/users.py:259
+msgid "Email each one a link to choose a password"
+msgstr "إرسال رابط لكل منهم بالبريد لاختيار كلمة مرور"
+
+#: tools/users.py:263
+#, python-format
+msgid "Create %(count)s users"
+msgstr "إنشاء %(count)s مستخدمين"
+
+#: tools/users.py:263
+msgid "Create user"
+msgstr "إنشاء مستخدم"
+
+#: tools/users.py:276
+#, python-format
+msgid "Created %(names)s."
+msgstr "أُنشئ: %(names)s."
+
+#: tools/users.py:278
+msgid "Invitations are emailed."
+msgstr "أُرسلت الدعوات بالبريد."
+
+#: tools/users.py:285
+msgid "Edit user"
+msgstr "تعديل مستخدم"
+
+#: tools/users.py:379 tools/users.py:383
+#, python-format
+msgid "Group “%(name)s”"
+msgstr "المجموعة «%(name)s»"
+
+#: tools/users.py:386
+#, python-format
+msgid "Change user “%(name)s”"
+msgstr "تعديل المستخدم «%(name)s»"
+
+#: tools/users.py:395
+#, python-format
+msgid "Changed “%(name)s”."
+msgstr "عُدّل «%(name)s»."
+
+#: views.py:182 wagtail_hooks.py:75
+msgid "AI assistant"
+msgstr "المساعد الذكي"
+
+#: views.py:192
+msgid "Thinking…"
+msgstr "يفكّر…"
+
+#: views.py:193
+msgid "Stop"
+msgstr "إيقاف"
+
+#: views.py:195
+msgid "Stopped."
+msgstr "توقّف."
+
+#: views.py:196
+msgid ""
+"The connection to the server was lost. Reload the page to see what was "
+"saved."
+msgstr "انقطع الاتصال بالخادم. أعد تحميل الصفحة لترى ما حُفظ."
+
+#: views.py:202
+msgid "Remove"
+msgstr "إزالة"
+
+#: views.py:203
+msgid "Uploading…"
+msgstr "جارٍ الرفع…"
+
+#: views.py:204
+msgid "Wait for the files to finish uploading."
+msgstr "انتظر حتى يكتمل رفع الملفات."
+
+#: views.py:223
+msgid "Write a message first."
+msgstr "اكتب رسالة أولًا."
+
+#: views.py:225
+msgid "The message is too long."
+msgstr "الرسالة طويلة جدًا."
+
+#: views.py:230
+msgid "An attached file is no longer available. Attach it again."
+msgstr "لم يعد أحد الملفات المرفقة متاحًا. أرفقه مرة أخرى."
+
+#: views.py:367
+msgid "This card is no longer waiting."
+msgstr "لم تعد هذه البطاقة بانتظار التأكيد."
+
+#: views.py:372
+#, python-format
+msgid "Type %(count)s to confirm the delete."
+msgstr "اكتب %(count)s لتأكيد الحذف."
+
+#: views.py:422
+msgid "Conversation deleted."
+msgstr "حُذفت المحادثة."
+
+#: views.py:450
+msgid "AI agent settings saved."
+msgstr "حُفظت إعدادات وكيل الذكاء الاصطناعي."
+
+#: wagtail_hooks.py:82
+msgid "AI agent"
+msgstr "وكيل الذكاء الاصطناعي"

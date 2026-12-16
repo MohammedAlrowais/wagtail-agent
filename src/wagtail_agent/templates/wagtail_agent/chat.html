@@ -1,0 +1,80 @@
+{% extends "wagtailadmin/base.html" %}
+{% load i18n static wagtailadmin_tags %}
+{% block titletag %}{% if conversation %}{{ conversation.title|default:page_title }}{% else %}{{ page_title }}{% endif %}{% endblock %}
+
+{% block extra_css %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'wagtail_agent/chat.css' %}?v={{ asset_version }}">
+{% endblock %}
+
+{% block content %}
+    {% include "wagtailadmin/shared/header.html" with title=page_title icon="comment" %}
+
+    <div class="wa-chat"
+         data-controller="wagtail-agent-chat"
+         data-wagtail-agent-chat-send-url-value="{% url 'wagtail_agent_send' %}"
+         data-wagtail-agent-chat-conversation-value="{{ conversation.pk|default:'' }}"
+         data-wagtail-agent-chat-messages-url-value="{% if conversation %}{% url 'wagtail_agent_messages' conversation.pk %}{% endif %}"
+         data-wagtail-agent-chat-budget-value="{{ budget }}"
+         data-wagtail-agent-chat-upload-url-value="{% url 'wagtail_agent_upload' %}"
+         data-action="dragover->wagtail-agent-chat#dragover dragleave->wagtail-agent-chat#dragleave drop->wagtail-agent-chat#drop paste->wagtail-agent-chat#paste">
+
+        <nav class="wa-chat__sidebar" aria-label="{% trans 'Conversations' %}">
+            <a class="button button-small button-secondary wa-chat__new" href="{% url 'wagtail_agent_chat' %}">{% icon name="plus" %} {% trans "New conversation" %}</a>
+            <ul class="wa-chat__list" data-wagtail-agent-chat-target="list">
+                {% for item in conversations %}
+                    <li><a href="{% url 'wagtail_agent_conversation' item.pk %}" dir="auto" {% if item.pk == conversation.pk %}aria-current="page"{% endif %}>{{ item.title|default:_("New conversation") }}</a></li>
+                {% endfor %}
+            </ul>
+        </nav>
+
+        <section class="wa-chat__main">
+            {% if config_problem %}
+                <div class="help-block help-warning">
+                    <p>{{ config_problem }}
+                        {% if can_configure %}<a href="{% url 'wagtail_agent_settings' %}">{% trans "Open the AI agent settings" %}</a>{% else %}{% trans "Ask an administrator to set it up." %}{% endif %}</p>
+                </div>
+            {% endif %}
+
+            <div class="wa-chat__messages" data-wagtail-agent-chat-target="messages" aria-live="polite">
+                {% include "wagtail_agent/_messages.html" %}
+            </div>
+
+            <form class="wa-chat__form" data-action="submit->wagtail-agent-chat#send">
+                {% csrf_token %}
+                <div class="wa-files" data-wagtail-agent-chat-target="files"></div>
+                <label class="w-sr-only" for="wa-chat-input">{% trans "Message" %}</label>
+                <textarea id="wa-chat-input" name="message" rows="2" dir="auto"
+                          placeholder="{% trans 'Ask the assistant…  (Enter to send, Shift+Enter for a new line)' %}"
+                          data-wagtail-agent-chat-target="input"
+                          data-action="keydown->wagtail-agent-chat#keydown input->wagtail-agent-chat#direction"
+                          {% if config_problem %}disabled{% endif %}></textarea>
+                <div class="wa-chat__actions">
+                    <input type="file" multiple hidden data-wagtail-agent-chat-target="picker" data-action="change->wagtail-agent-chat#picked">
+                    <button type="button" class="button button-small button-secondary" data-action="wagtail-agent-chat#attach" {% if config_problem %}disabled{% endif %}>{% trans "Attach files" %}</button>
+                    <span class="wa-chat__usage" data-wagtail-agent-chat-target="usage">
+                        {% if budget %}{% blocktrans with today=tokens_today budget=budget %}{{ today }} of {{ budget }} tokens used today{% endblocktrans %}{% else %}{% blocktrans with today=tokens_today %}{{ today }} tokens used today{% endblocktrans %}{% endif %}
+                    </span>
+                    {% if conversation %}
+                        <button type="submit" class="button button-small button-secondary no" form="wa-delete-form"
+                                data-wagtail-agent-chat-target="delete">{% trans "Delete conversation" %}</button>
+                    {% endif %}
+                    <button type="submit" class="button" data-wagtail-agent-chat-target="submit" {% if config_problem %}disabled{% endif %}>{% trans "Send" %}</button>
+                </div>
+            </form>
+            {% if conversation %}
+                <form id="wa-delete-form" method="post" action="{% url 'wagtail_agent_delete' conversation.pk %}"
+                      onsubmit="return confirm('{% trans "Delete this conversation?" as t %}{{ t|escapejs }}')">
+                    {% csrf_token %}
+                </form>
+            {% endif %}
+        </section>
+    </div>
+    {{ strings|json_script:"wa-chat-strings" }}
+{% endblock %}
+
+{% block extra_js %}
+    {{ block.super }}
+    <script src="{% static 'wagtail_agent/markdown.js' %}?v={{ asset_version }}"></script>
+    <script src="{% static 'wagtail_agent/chat.js' %}?v={{ asset_version }}"></script>
+{% endblock %}

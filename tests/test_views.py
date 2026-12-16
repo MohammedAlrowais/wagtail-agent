@@ -1,0 +1,151 @@
+import json
+
+import pytest
+from django.urls import reverse
+
+from wagtail_agent.models import AuditEntry
+from wagtail_agent.models import Conversation
+from wagtail_agent.models import Message
+
+
+def stream_events(response):
+    body = b"".join(response.streaming_content).decode()
+    return [json.loads(chunk[len("data: ") :]) for chunk in body.split("\n\n") if chunk.startswith("data: ")]
+
+
+def test_chat_page_access(client, superuser, editor, outsider, home):
+    url = reverse("wagtail_agent_chat")
+    client.force_login(outsider)
+    assert client.get(url).status_code in (302, 403)
+    assert b"AI assistant" not in client.get(reverse("wagtailadmin_home")).content
+    client.force_login(editor)
+    response = client.get(url)
+    assert response.status_code == 200
+    assert b'data-controller="wagtail-agent-chat"' in response.content
+    assert b"AI assistant" in client.get(reverse("wagtailadmin_home")).content
+
+
+def test_send_streams_a_turn(client, editor, news, script):
+    script[:] = [
+        {"tool_calls": [{"name": "search_pages", "arguments": {"query": "poetry"}}]},
+        {"text": "Poetry night is a draft."},
+    ]
+    client.force_login(editor)
+    response = client.post(reverse("wagtail_agent_send"), {"message": "Is poetry night live?"})
+    assert response["Content-Type"].startswith("text/event-stream")
+    events = stream_events(response)
+    conversation = Conversation.objects.get()
+    assert conversation.user == editor
+    assert events[0]["type"] == "conversation"
+    assert events[0]["id"] == conversation.pk
+    assert [e["type"] for e in events][-2:] == ["done", "title"]
+    assert events[-1]["title"] == "Is poetry night live?"
+
+    fragment = client.get(reverse("wagtail_agent_messages", args=[conversation.pk]))
+    assert b"Poetry night is a draft." in fragment.content
+    assert b"Search pages" in fragment.content
+
+    # The next message continues the same conversation.
+    script[:] = [{"text": "Yes."}]
+    stream_events(client.post(reverse("wagtail_agent_send"), {"message": "Sure?", "conversation": conversation.pk}))
+    assert Conversation.objects.count() == 1
+    assert conversation.messages.filter(role="user").count() == 2
+
+
+def test_conversations_are_private(client, editor, superuser, home):
+    other = Conversation.objects.create(user=superuser, title="Admin's")
+    client.force_login(editor)
+    assert client.get(reverse("wagtail_agent_conversation", args=[other.pk])).status_code == 404
+    assert client.get(reverse("wagtail_agent_messages", args=[other.pk])).status_code == 404
+    response = client.post(reverse("wagtail_agent_send"), {"message": "hi", "conversation": other.pk})
+    assert response.status_code == 404
+    assert client.post(reverse("wagtail_agent_delete", args=[other.pk])).status_code == 404
+    assert Message.objects.count() == 0
+
+
+def test_empty_message(client, editor, home):
+    client.force_login(editor)
+    assert client.post(reverse("wagtail_agent_send"), {"message": "  "}).status_code == 400
+
+
+def test_delete_conversation(client, editor, home):
+    conversation = Conversation.objects.create(user=editor, title="Old")
+    client.force_login(editor)
+    response = client.post(reverse("wagtail_agent_delete", args=[conversation.pk]))
+    assert response.status_code == 302
+    assert not Conversation.objects.exists()
+
+
+@pytest.mark.parametrize("name", ["wagtail_agent_settings", "wagtail_agent_activity"])
+def test_superuser_pages(client, editor, superuser, home, name):
+    client.force_login(editor)
+    assert client.get(reverse(name)).status_code in (302, 403)
+    client.force_login(superuser)
+    assert client.get(reverse(name)).status_code == 200
+
+
+def test_settings_test_connection(client, superuser, home, script):
+    script[:] = [{"text": "OK"}]
+    client.force_login(superuser)
+    response = client.post(reverse("wagtail_agent_settings"), {"test": "1", "enabled": "on", "model": ""})
+    assert response.status_code == 200
+    assert response.context["test"]["ok"] is True
+    assert response.context["test"]["output"] == "OK"
+
+
+def test_activity_filters(client, superuser, editor, home):
+    AuditEntry.objects.create(user=editor, tool="search_pages", kind="read", summary="3 pages", prompt="news?")
+    AuditEntry.objects.create(user=superuser, tool="list_users", kind="read", summary="2 users", prompt="users?")
+    client.force_login(superuser)
+    response = client.get(reverse("wagtail_agent_activity"), {"tool": "list_users"})
+    assert [e.tool for e in response.context["page"].object_list] == ["list_users"]
+    response = client.get(reverse("wagtail_agent_activity"), {"user": editor.pk})
+    assert [e.tool for e in response.context["page"].object_list] == ["search_pages"]
+
+
+def test_settings_show_values_fixed_in_settings(client, superuser, home, settings):
+    settings.WAGTAIL_AGENT = {"PROVIDER": "groq", "MODEL": "llama-x"}
+    client.force_login(superuser)
+    form = client.get(reverse("wagtail_agent_settings")).context["form"]
+    assert form["provider"].value() == "groq"
+    assert form["model"].value() == "llama-x"
+    assert form.fields["provider"].disabled
+
+
+@pytest.mark.django_db(transaction=True)
+def test_answers_stream_under_asgi(async_client, script):
+    """Under ASGI the stream must be asynchronous, or Django sends it only once it has ended."""
+    import warnings
+
+    from asgiref.sync import async_to_sync
+    from asgiref.sync import sync_to_async
+    from django.contrib.auth import get_user_model
+
+    async def chat():
+        user = await sync_to_async(get_user_model().objects.create_superuser)("asgi", "asgi@example.com", "pw")
+        await sync_to_async(async_client.force_login)(user)
+        response = await async_client.post(reverse("wagtail_agent_send"), {"message": "Hi"})
+        return [chunk async for chunk in response.streaming_content]
+
+    script[:] = [{"text": "Hello there."}]
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        chunks = async_to_sync(chat)()
+    assert not [w for w in caught if "synchronous iterators" in str(w.message)]
+    assert len(chunks) > 3  # sent piece by piece, not as one block
+    assert b"Hello" in b"".join(chunks)
+
+
+def test_budget_on_the_settings_page(client, superuser, home, settings):
+    from wagtail_agent.models import AgentSettings
+
+    client.force_login(superuser)
+    settings.WAGTAIL_AGENT = {}
+    data = {"save": "1", "enabled": "on", "provider": "anthropic", "daily_token_budget": "5000000", "model": ""}
+    assert client.post(reverse("wagtail_agent_settings"), data).status_code == 302
+    assert AgentSettings.load().daily_token_budget == 5_000_000
+
+    settings.WAGTAIL_AGENT = {"DAILY_TOKEN_BUDGET": 1_000}
+    form = client.get(reverse("wagtail_agent_settings")).context["form"]
+    assert form.fields["daily_token_budget"].disabled
+    assert form["daily_token_budget"].value() == 1_000

@@ -1,0 +1,55 @@
+{% load i18n %}
+<div class="wa-card wa-card--{{ proposal.status }}{% if typed_count %} wa-card--danger{% endif %}" data-wagtail-agent-chat-target="card" data-card-id="{{ proposal.pk }}">
+    {% for action in actions %}
+        <section class="wa-card__action">
+            <h3 class="wa-card__title" dir="auto">{{ action.title }}</h3>
+            {% if action.image_url %}<img class="wa-card__image" src="{{ action.image_url }}" alt="">{% endif %}
+            <table class="wa-card__rows">
+                {% for row in action.rows %}
+                    <tr class="{% if row.assumed %}wa-card__row--assumed{% endif %}{% if row.change %} wa-card__row--{{ row.change }}{% endif %}">
+                        <th scope="row">{{ row.label }}</th>
+                        <td dir="auto">{{ row.value }}{% if row.assumed %} <span class="wa-card__assumed">{% trans "assumed" %}</span>{% endif %}</td>
+                    </tr>
+                {% endfor %}
+            </table>
+            {% if action.warnings %}
+                <ul class="wa-card__warnings">
+                    {% for warning in action.warnings %}<li dir="auto">{{ warning }}</li>{% endfor %}
+                </ul>
+            {% endif %}
+            {% if action.result %}
+                <p class="wa-card__result" dir="auto">✓ {{ action.result.summary }}
+                    {% if action.result.edit_url %}<a href="{{ action.result.edit_url }}">{% trans "Open in the editor" %}</a>{% endif %}
+                    {% if action.result.preview_url %} · <a href="{{ action.result.preview_url }}" target="_blank" rel="noopener">{% trans "Preview" %}</a>{% endif %}</p>
+            {% endif %}
+            {% if action.preview_url and proposal.is_pending %}
+                <details class="wa-card__preview" data-action="toggle->wagtail-agent-chat#preview">
+                    <summary>{% trans "Preview" %}</summary>
+                    <iframe title="{% trans 'Preview' %}" data-src="{{ action.preview_url }}" loading="lazy"></iframe>
+                    <p><a href="{{ action.preview_url }}" target="_blank" rel="noopener">{% trans "Open the preview in a new tab" %}</a></p>
+                </details>
+            {% endif %}
+        </section>
+    {% endfor %}
+
+    <footer class="wa-card__footer">
+        {% if proposal.is_pending and typed_count %}
+            <p class="wa-card__danger">{% blocktrans count counter=typed_count %}This permanently deletes {{ counter }} item. It can't be undone. Type {{ counter }} to confirm.{% plural %}This permanently deletes {{ counter }} items. It can't be undone. Type {{ counter }} to confirm.{% endblocktrans %}</p>
+            <input type="text" inputmode="numeric" class="wa-card__typed" aria-label="{% trans 'Number of items to delete' %}" data-expected="{{ typed_count }}" data-action="input->wagtail-agent-chat#typed">
+            <button type="button" class="button button-small no" disabled data-action="wagtail-agent-chat#confirm" data-wagtail-agent-chat-url-param="{{ confirm_url }}">{% trans "Delete" %}</button>
+            <button type="button" class="button button-small button-secondary" data-action="wagtail-agent-chat#cancel" data-wagtail-agent-chat-url-param="{{ cancel_url }}">{% trans "Cancel" %}</button>
+        {% elif proposal.is_pending %}
+            <button type="button" class="button button-small" data-action="wagtail-agent-chat#confirm" data-wagtail-agent-chat-url-param="{{ confirm_url }}">{% trans "Confirm" %}</button>
+            <button type="button" class="button button-small button-secondary" data-action="wagtail-agent-chat#cancel" data-wagtail-agent-chat-url-param="{{ cancel_url }}">{% trans "Cancel" %}</button>
+            <span class="wa-card__status">{% trans "Nothing is saved until you confirm." %}</span>
+        {% elif proposal.status == "confirmed" %}
+            <span class="wa-card__status wa-card__status--done">{% trans "Done" %}</span>
+        {% elif proposal.status == "failed" %}
+            <span class="wa-card__status wa-card__status--failed">{% trans "Failed — nothing was changed." %} {{ error }}</span>
+        {% elif proposal.status == "rejected" %}
+            <span class="wa-card__status">{% trans "Cancelled" %}</span>
+        {% elif proposal.status == "superseded" %}
+            <span class="wa-card__status">{% trans "Replaced by a newer card" %}</span>
+        {% endif %}
+    </footer>
+</div>

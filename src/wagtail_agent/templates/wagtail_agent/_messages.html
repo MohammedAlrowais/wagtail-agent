@@ -1,0 +1,60 @@
+{% load i18n %}
+{% for item in items %}
+    {% if item.role == "user" %}
+        <div class="wa-msg wa-msg--user"><div>
+            {% if item.files %}
+                <div class="wa-files">
+                    {% for file in item.files %}
+                        <a class="wa-file" href="{{ file.url }}" target="_blank" rel="noopener">{% if file.kind == "image" %}<img src="{{ file.url }}" alt="">{% endif %}<span dir="auto">{{ file.name }}</span></a>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            <div class="wa-msg__body" dir="auto">{{ item.text|linebreaksbr }}</div>
+        </div></div>
+    {% elif item.role == "event" %}
+        <div class="wa-event" dir="auto">{{ item.text }}</div>
+    {% else %}
+        <div class="wa-msg wa-msg--assistant">
+            <div class="wa-msg__body">
+                {% for part in item.parts %}
+                    {% if part.kind == "text" %}
+                        <div class="wa-md" dir="auto" data-wagtail-agent-chat-target="markdown">{{ part.text }}</div>
+                    {% elif part.kind == "tool" %}
+                        <div class="wa-tool {% if part.ok %}wa-tool--done{% else %}wa-tool--error{% endif %}">
+                            <span class="wa-tool__icon" aria-hidden="true">{% if part.ok %}✓{% else %}!{% endif %}</span>
+                            <span class="wa-tool__label">{{ part.label }}</span>
+                            {% if part.summary %}<span class="wa-tool__summary" dir="auto">{{ part.summary }}</span>{% endif %}
+                        </div>
+                    {% elif part.kind == "card" %}
+                        {{ part.html }}
+                    {% elif part.kind == "preview" %}
+                        <details class="wa-card__preview wa-preview" open>
+                            <summary dir="auto">{% trans "Preview" %}: {{ part.title }}</summary>
+                            <iframe title="{% trans 'Preview' %}" src="{{ part.url }}" loading="lazy"></iframe>
+                            <p><a href="{{ part.open_url|default:part.url }}" target="_blank" rel="noopener">{% trans "Open the preview in a new tab" %}</a></p>
+                        </details>
+                    {% elif part.kind == "choices" %}
+                        <div class="wa-choices">
+                            <p dir="auto">{{ part.question }}</p>
+                            {% for option in part.options %}
+                                <button type="button" class="button button-small button-secondary" dir="auto" data-action="wagtail-agent-chat#choose">{{ option }}</button>
+                            {% endfor %}
+                        </div>
+                    {% elif part.kind == "error" %}
+                        <div class="wa-error" role="alert">{{ part.text }}</div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+{% empty %}
+    <div class="wa-empty" data-wagtail-agent-chat-target="empty">
+        <h2>{% trans "What can I help with?" %}</h2>
+        <p>{% trans "Ask about your site's content, users and settings. For example:" %}</p>
+        <ul>
+            <li><button type="button" class="wa-suggestion" data-action="wagtail-agent-chat#suggest">{% trans "Which news pages have unpublished changes?" %}</button></li>
+            <li><button type="button" class="wa-suggestion" data-action="wagtail-agent-chat#suggest">{% trans "What fields does a news page have?" %}</button></li>
+            <li><button type="button" class="wa-suggestion" data-action="wagtail-agent-chat#suggest">{% trans "Which groups can publish pages, and who is in them?" %}</button></li>
+        </ul>
+    </div>
+{% endfor %}

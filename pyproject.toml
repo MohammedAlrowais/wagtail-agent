@@ -1,0 +1,73 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wagtail-agent"
+version = "0.1.0"
+description = "An AI assistant inside the Wagtail admin: ask in plain language, review a preview, confirm. Works with Claude, GPT, Gemini, Groq or OpenRouter."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Mohammed Alotaibi" }]
+keywords = ["wagtail", "django", "ai", "llm", "agent", "cms", "assistant"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Web Environment",
+    "Framework :: Django",
+    "Framework :: Django :: 4.2",
+    "Framework :: Django :: 5.2",
+    "Framework :: Django :: 6.0",
+    "Framework :: Wagtail",
+    "Framework :: Wagtail :: 6",
+    "Framework :: Wagtail :: 7",
+    "Framework :: Wagtail :: 8",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Internet :: WWW/HTTP :: Dynamic Content :: Content Management System",
+]
+dependencies = [
+    "wagtail>=6.3",
+    "Django>=4.2",
+    "anthropic>=2.18",
+]
+
+[project.urls]
+Homepage = "https://github.com/MohammedAlrowais/wagtail-agent"
+Source = "https://github.com/MohammedAlrowais/wagtail-agent"
+Issues = "https://github.com/MohammedAlrowais/wagtail-agent/issues"
+Changelog = "https://github.com/MohammedAlrowais/wagtail-agent/blob/main/CHANGELOG.md"
+
+[project.optional-dependencies]
+test = ["pytest>=8", "pytest-django>=4.8", "wagtail-autotranslate>=0.3"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+wagtail_agent = ["templates/**/*", "static/**/*", "locale/**/*"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "tests.settings"
+django_find_project = false
+pythonpath = [".", "src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.ruff.lint.isort]
+force-single-line = true
+known-first-party = ["wagtail_agent"]

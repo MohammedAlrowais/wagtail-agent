@@ -1,0 +1,182 @@
+{% extends "wagtailadmin/base.html" %}
+{% load i18n wagtailadmin_tags %}
+{% block titletag %}{{ page_title }}{% endblock %}
+
+{% block content %}
+    {% include "wagtailadmin/shared/header.html" with title=page_title icon="cogs" %}
+    <div class="nice-padding">
+        <p>{% trans "The AI agent answers in the AI assistant chat. Choose a provider and a model that can call tools, paste the API key, test the connection, then save." %}</p>
+
+        {% if key_from_env %}
+            <div class="help-block help-info">
+                <p>{% blocktrans %}The API key comes from the <code>{{ env_name }}</code> environment variable.{% endblocktrans %}</p>
+            </div>
+        {% endif %}
+
+        {% if test %}
+            {% if test.ok %}
+                <div class="help-block help-info">
+                    <p><strong>✓ {% trans "Connected." %}</strong>
+                        {% blocktrans with seconds=test.seconds label=test.label %}{{ label }} answered in {{ seconds }} s.{% endblocktrans %}
+                        {% if test.tokens %}{% blocktrans with tokens=test.tokens %}{{ tokens }} tokens used.{% endblocktrans %}{% endif %}
+                        {% trans "Save to start using it." %}</p>
+                </div>
+            {% else %}
+                <div class="help-block help-critical">
+                    <p><strong>✕ {% trans "The connection failed." %}</strong> {{ test.error }}</p>
+                </div>
+            {% endif %}
+        {% endif %}
+
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% for field in form %}
+                {% formattedfield field %}
+            {% endfor %}
+            <p id="wa-key-link" hidden><a target="_blank" rel="noopener noreferrer">{% trans "Get an API key from this provider" %}</a></p>
+            <p>
+                <button type="submit" name="test" value="1" class="button button-secondary">{% trans "Test connection" %}</button>
+                <button type="submit" name="save" value="1" class="button">{% trans "Save" %}</button>
+            </p>
+        </form>
+    </div>
+
+    {{ providers|json_script:"wa-providers" }}
+    {{ found_models|json_script:"wa-found-models" }}
+    <script>
+        (function () {
+            const T = {
+                other: "{% trans 'Other… (type the model id)' as t %}{{ t|escapejs }}",
+                paste: "{% trans 'Paste the API key to load the models it can use.' as t %}{{ t|escapejs }}",
+                loading: "{% trans 'Loading models…' as t %}{{ t|escapejs }}",
+                failed: "{% trans "Couldn't load the models." as t %}{{ t|escapejs }}",
+                available: "{% trans '%(n)s models available.' as t %}{{ t|escapejs }}",
+            };
+            const providers = JSON.parse(document.getElementById("wa-providers").textContent);
+            const provider = document.querySelector("[name=provider]");
+            const model = document.querySelector("[name=model]");
+            const apiKey = document.querySelector("[name=api_key]");
+            const baseUrl = document.querySelector("[name=base_url]");
+            const keyLink = document.getElementById("wa-key-link");
+            const csrf = document.querySelector("[name=csrfmiddlewaretoken]").value;
+            const modelsUrl = "{% url 'wagtail_agent_models' %}";
+            const hasSavedKey = {{ has_saved_key|yesno:"true,false" }};
+            if (!provider || !model) return;
+            const OTHER = "__other__";
+            const savedProvider = provider.value;
+            const live = {};  // provider -> [[id, label]] loaded from the provider
+            live[provider.value] = JSON.parse(document.getElementById("wa-found-models").textContent);
+
+            // A dropdown in front of the Model field; "Other…" shows the field to type a model id.
+            const select = document.createElement("select");
+            select.id = "wa-model-select";
+            select.setAttribute("aria-label", model.labels[0] ? model.labels[0].textContent : "Model");
+            select.disabled = model.disabled;
+            model.parentNode.insertBefore(select, model);
+            model.style.marginTop = "0.5rem";
+            const status = document.createElement("p");
+            status.className = "help";
+            status.setAttribute("aria-live", "polite");
+            model.parentNode.appendChild(status);
+
+            function choices() {
+                const p = providers[provider.value] || {};
+                const list = (p.models || []).map(([id, label]) => [id, label]);
+                (live[provider.value] || []).forEach(([id, label]) => {
+                    if (!list.some(([known]) => known === id)) list.push([id, label]);
+                });
+                return list;
+            }
+
+            function fillModels(keepValue) {
+                const p = providers[provider.value] || {};
+                const list = choices();
+                select.replaceChildren();
+                select.hidden = list.length === 0;
+                if (!list.length) {
+                    if (!keepValue) model.value = "";
+                    model.hidden = false;
+                    return;
+                }
+                list.forEach(([id, label]) => select.add(new Option(label, id)));
+                select.add(new Option(T.other, OTHER));
+                const current = keepValue ? model.value || p.model : p.model;
+                if (current && list.some(([id]) => id === current)) {
+                    select.value = current;
+                    model.value = current;
+                } else if (current) {
+                    select.value = OTHER;
+                    model.value = current;
+                } else {
+                    select.value = list[0][0];
+                    model.value = select.value;
+                }
+                model.hidden = select.value !== OTHER;
+            }
+
+            select.addEventListener("change", () => {
+                if (select.value === OTHER) {
+                    model.value = "";
+                    model.hidden = false;
+                    model.focus();
+                } else {
+                    model.value = select.value;
+                    model.hidden = true;
+                }
+            });
+
+            let request = 0;
+            async function loadModels() {
+                const p = providers[provider.value] || {};
+                if (!p.live || model.disabled) { status.textContent = ""; return; }
+                const key = apiKey ? apiKey.value.trim() : "";
+                const usableSavedKey = hasSavedKey && provider.value === savedProvider;
+                if (!key && !usableSavedKey && provider.value !== "openrouter") {
+                    status.textContent = T.paste;
+                    return;
+                }
+                const mine = ++request;
+                const chosen = provider.value;
+                status.textContent = T.loading;
+                const body = new FormData();
+                body.append("csrfmiddlewaretoken", csrf);
+                body.append("provider", chosen);
+                body.append("api_key", key);
+                body.append("base_url", baseUrl ? baseUrl.value : "");
+                try {
+                    const response = await fetch(modelsUrl, { method: "POST", body, credentials: "same-origin" });
+                    const data = await response.json();
+                    if (mine !== request) return;  // a newer request replaced this one
+                    live[chosen] = data.models || [];
+                    status.textContent = data.error
+                        ? T.failed + " " + data.error
+                        : T.available.replace("%(n)s", live[chosen].length);
+                    fillModels(true);
+                } catch (error) {
+                    if (mine === request) status.textContent = T.failed;
+                }
+            }
+
+            function update(keepValue) {
+                const p = providers[provider.value] || {};
+                model.placeholder = p.model || "";
+                if (baseUrl) {
+                    baseUrl.placeholder = p.base_url || "https://…/v1";
+                    const wrapper = baseUrl.closest(".w-field__wrapper");
+                    if (wrapper) wrapper.hidden = provider.value !== "custom" && !baseUrl.value;
+                }
+                keyLink.hidden = !p.key_url;
+                keyLink.querySelector("a").href = p.key_url || "#";
+                fillModels(keepValue);
+            }
+            provider.addEventListener("change", () => { update(false); loadModels(); });
+            if (apiKey) {
+                apiKey.addEventListener("change", loadModels);
+                apiKey.addEventListener("paste", () => setTimeout(loadModels, 0));
+            }
+            if (baseUrl) baseUrl.addEventListener("change", loadModels);
+            update(true);
+            if (!(live[provider.value] || []).length) loadModels();
+        })();
+    </script>
+{% endblock %}

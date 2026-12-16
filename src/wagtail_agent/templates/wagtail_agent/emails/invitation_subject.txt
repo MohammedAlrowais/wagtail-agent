@@ -1,0 +1,1 @@
+{% load i18n %}{% blocktrans %}You have an account on {{ site_name }}{% endblocktrans %}
