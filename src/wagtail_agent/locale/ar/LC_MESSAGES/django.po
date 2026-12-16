@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: wagtail-agent\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 12:49-0600\n"
+"POT-Creation-Date: 2026-12-16 12:59-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: \n"
 "Language-Team: Arabic\n"
@@ -22,60 +22,64 @@ msgstr ""
 msgid "Stopped before the answer was finished."
 msgstr "توقّف قبل اكتمال الإجابة."
 
-#: agent/loop.py:153 providers/chat.py:83 providers/claude.py:111
+#: agent/loop.py:155 views.py:326
+msgid "Something went wrong while answering. What was done so far is saved."
+msgstr "حدث خطأ أثناء الإجابة. ما أُنجز حتى الآن محفوظ."
+
+#: agent/loop.py:158 providers/chat.py:83 providers/claude.py:111
 msgid "The AI provider ended the answer unexpectedly."
 msgstr "أنهى مزوّد الذكاء الاصطناعي الإجابة بشكل غير متوقع."
 
-#: agent/loop.py:173
+#: agent/loop.py:178
 msgid "The AI model declined to answer this request."
 msgstr "رفض نموذج الذكاء الاصطناعي الإجابة على هذا الطلب."
 
-#: agent/loop.py:178
+#: agent/loop.py:183
 msgid "The answer was too long and was cut off. Ask for less at a time."
 msgstr "كانت الإجابة أطول من اللازم فقُطعت. اطلب أقل في كل مرة."
 
-#: agent/loop.py:183
+#: agent/loop.py:188
 msgid "The AI provider's content filter blocked the answer."
 msgstr "حجب مرشّح المحتوى لدى مزوّد الذكاء الاصطناعي الإجابة."
 
-#: agent/loop.py:194
+#: agent/loop.py:199
 msgid "Not run: the tool-call limit was reached."
 msgstr "لم تُنفَّذ: بلغ عدد استدعاءات الأدوات الحد الأقصى."
 
-#: agent/loop.py:195
+#: agent/loop.py:200
 msgid ""
 "The assistant needed too many steps for one message. Try a narrower request."
 msgstr "احتاج المساعد إلى خطوات كثيرة جدًا لرسالة واحدة. جرّب طلبًا أضيق."
 
-#: agent/loop.py:208
+#: agent/loop.py:213
 msgid "limit reached"
 msgstr "بلغ الحد"
 
-#: agent/loop.py:217 agent/loop.py:269
+#: agent/loop.py:222 agent/loop.py:274
 msgid "not prepared"
 msgstr "لم يُجهَّز"
 
-#: agent/loop.py:285 agent/loop.py:379
+#: agent/loop.py:290 agent/loop.py:384
 msgid "prepared"
 msgstr "جُهِّز"
 
-#: agent/loop.py:332
+#: agent/loop.py:337
 msgid "unknown tool"
 msgstr "أداة غير معروفة"
 
-#: agent/loop.py:335 agent/loop.py:369
+#: agent/loop.py:340 agent/loop.py:374
 msgid "invalid arguments"
 msgstr "مدخلات غير صحيحة"
 
-#: agent/loop.py:337
+#: agent/loop.py:342
 msgid "not available"
 msgstr "غير متاحة"
 
-#: agent/loop.py:347 agent/loop.py:378
+#: agent/loop.py:352 agent/loop.py:383
 msgid "the tool failed"
 msgstr "فشلت الأداة"
 
-#: agent/loop.py:375
+#: agent/loop.py:380
 msgid "needs changes"
 msgstr "يحتاج تعديلات"
 
@@ -250,7 +254,7 @@ msgstr ""
 "تُضاف إلى كل محادثة: ما هو الموقع وجمهوره وأسلوبه وقواعده. مثال: «عربية فصحى "
 "رسمية. عناوين الأخبار أقل من 80 حرفًا. أضف دائمًا ملخصًا بالإنجليزية.»"
 
-#: models.py:52 models.py:53 views.py:487
+#: models.py:52 models.py:53 views.py:512
 msgid "AI agent settings"
 msgstr "إعدادات وكيل الذكاء الاصطناعي"
 
@@ -326,7 +330,7 @@ msgstr "التاريخ"
 msgid "AI agent action"
 msgstr "إجراء وكيل الذكاء الاصطناعي"
 
-#: models.py:182 views.py:602 wagtail_hooks.py:89
+#: models.py:182 views.py:629 wagtail_hooks.py:89
 msgid "AI agent activity"
 msgstr "نشاط وكيل الذكاء الاصطناعي"
 
@@ -372,7 +376,8 @@ msgstr "تعذّر الوصول إلى مزوّد الذكاء الاصطناع�
 msgid ""
 "The API address did not answer like an OpenAI-compatible API. Check the "
 "address."
-msgstr "لم يُجب عنوان API كما تُجيب واجهة API متوافقة مع OpenAI. تحقّق من العنوان."
+msgstr ""
+"لم يُجب عنوان API كما تُجيب واجهة API متوافقة مع OpenAI. تحقّق من العنوان."
 
 #: providers/claude.py:106
 msgid "The model sent an unreadable tool call. Try again."
@@ -417,12 +422,12 @@ msgstr "افتح في المحرر"
 #: templates/wagtail_agent/_card.html:23 templates/wagtail_agent/_card.html:27
 #: templates/wagtail_agent/_card.html:28
 #: templates/wagtail_agent/_messages.html:32
-#: templates/wagtail_agent/_messages.html:33 views.py:202
+#: templates/wagtail_agent/_messages.html:33 views.py:215
 msgid "Preview"
 msgstr "معاينة"
 
 #: templates/wagtail_agent/_card.html:29
-#: templates/wagtail_agent/_messages.html:34 views.py:203
+#: templates/wagtail_agent/_messages.html:34 views.py:216
 msgid "Open the preview in a new tab"
 msgstr "افتح المعاينة في تبويب جديد"
 
@@ -558,7 +563,7 @@ msgid "Conversations"
 msgstr "المحادثات"
 
 #: templates/wagtail_agent/chat.html:23 templates/wagtail_agent/chat.html:26
-#: views.py:201
+#: views.py:214
 msgid "New conversation"
 msgstr "محادثة جديدة"
 
@@ -582,12 +587,12 @@ msgstr "اسأل المساعد… اضغط Enter للإرسال وShift+Enter �
 msgid "Attach files"
 msgstr "إرفاق ملفات"
 
-#: templates/wagtail_agent/chat.html:56 views.py:200
+#: templates/wagtail_agent/chat.html:56 views.py:213
 #, python-format
 msgid "%(today)s of %(budget)s tokens used today"
 msgstr "استُخدم %(today)s من %(budget)s رمز اليوم"
 
-#: templates/wagtail_agent/chat.html:56 views.py:199
+#: templates/wagtail_agent/chat.html:56 views.py:212
 #, python-format
 msgid "%(today)s tokens used today"
 msgstr "استُخدم %(today)s رمز اليوم"
@@ -596,7 +601,7 @@ msgstr "استُخدم %(today)s رمز اليوم"
 msgid "Delete conversation"
 msgstr "احذف المحادثة"
 
-#: templates/wagtail_agent/chat.html:62 views.py:194
+#: templates/wagtail_agent/chat.html:62 views.py:207
 msgid "Send"
 msgstr "إرسال"
 
@@ -1497,7 +1502,7 @@ msgstr "%(count)s نسخ"
 msgid "Show preview"
 msgstr "عرض المعاينة"
 
-#: tools/pages.py:809
+#: tools/pages.py:812
 msgid "Question"
 msgstr "سؤال"
 
@@ -1750,87 +1755,87 @@ msgstr "تعديل المستخدم «%(name)s»"
 msgid "Changed “%(name)s”."
 msgstr "عُدّل «%(name)s»."
 
-#: views.py:182 wagtail_hooks.py:75
+#: views.py:195 wagtail_hooks.py:75
 msgid "AI assistant"
 msgstr "المساعد الذكي"
 
-#: views.py:192
+#: views.py:205
 msgid "Thinking…"
 msgstr "يفكّر…"
 
-#: views.py:193
+#: views.py:206
 msgid "Stop"
 msgstr "إيقاف"
 
-#: views.py:195
+#: views.py:208
 msgid "Stopped."
 msgstr "توقّف."
 
-#: views.py:196
+#: views.py:209
 msgid "Confirming as soon as this reply ends…"
 msgstr "سيتم التأكيد فور انتهاء هذا الرد…"
 
-#: views.py:197
+#: views.py:210
 msgid "The card you confirmed is no longer waiting, so nothing was done."
 msgstr "البطاقة التي أكّدتها لم تعد بانتظار التأكيد، لذا لم يتم تنفيذ أي شيء."
 
-#: views.py:198
+#: views.py:211
 msgid ""
 "The connection to the server was lost. Reload the page to see what was saved."
 msgstr "انقطع الاتصال بالخادم. أعد تحميل الصفحة لترى ما حُفظ."
 
-#: views.py:204
+#: views.py:217
 msgid "Remove"
 msgstr "إزالة"
 
-#: views.py:205
+#: views.py:218
 msgid "Uploading…"
 msgstr "جارٍ الرفع…"
 
-#: views.py:206
+#: views.py:219
 msgid "Wait for the files to finish uploading."
 msgstr "انتظر حتى يكتمل رفع الملفات."
 
-#: views.py:207
+#: views.py:220
 #, python-format
 msgid "Only %(count)s files can be added at once; the others were left out."
 msgstr "يمكن إضافة %(count)s ملفات فقط في المرة الواحدة؛ وتُركت الملفات الأخرى."
 
-#: views.py:227
+#: views.py:240
 msgid "Write a message first."
 msgstr "اكتب رسالة أولًا."
 
-#: views.py:229
+#: views.py:242
 msgid "The message is too long."
 msgstr "الرسالة طويلة جدًا."
 
-#: views.py:236
+#: views.py:253
 msgid "An attached file is no longer available. Attach it again."
 msgstr "لم يعد أحد الملفات المرفقة متاحًا. أرفقه مرة أخرى."
 
-#: views.py:254
+#: views.py:271
 #, python-format
 msgid "Only %(count)s files can be added at once."
 msgstr "يمكن إضافة %(count)s ملفات فقط في المرة الواحدة."
 
-#: views.py:374 views.py:394
+#: views.py:399 views.py:419
 msgid "This card is no longer waiting."
 msgstr "لم تعد هذه البطاقة بانتظار التأكيد."
 
-#: views.py:379
+#: views.py:404
 #, python-format
 msgid "Type %(count)s to confirm the delete."
 msgstr "اكتب %(count)s لتأكيد الحذف."
 
-#: views.py:443
+#: views.py:468
 msgid "Conversation deleted."
 msgstr "حُذفت المحادثة."
 
-#: views.py:479
+#: views.py:504
 msgid "AI agent settings saved."
 msgstr "حُفظت إعدادات وكيل الذكاء الاصطناعي."
 
-#: views.py:531
+#: views.py:558
 msgid ""
 "The saved API key is only sent to the saved API address. Paste the key to "
 "use another address, or save the settings first."
