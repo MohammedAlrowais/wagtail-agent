@@ -32,6 +32,19 @@
         </section>
     {% endfor %}
 
+    {% if questions %}
+        <fieldset class="wa-card__questions">
+            <legend>{% trans "Fill in what's missing" %}</legend>
+            <p class="wa-card__hint">{% trans "Answer here and confirm: your answers go into the content. Anything left blank stays marked for checking." %}</p>
+            {% for q in questions %}
+                <label class="wa-card__question">
+                    <span dir="auto">{{ q.question }}</span>
+                    <input type="text" class="wa-card__answer" dir="auto" maxlength="2000" data-marker="{{ q.marker }}">
+                </label>
+            {% endfor %}
+        </fieldset>
+    {% endif %}
+
     <footer class="wa-card__footer">
         {% if proposal.is_pending and typed_count %}
             <p class="wa-card__danger">{% blocktrans count counter=typed_count %}This permanently deletes {{ counter }} item. It can't be undone. Type {{ counter }} to confirm.{% plural %}This permanently deletes {{ counter }} items. It can't be undone. Type {{ counter }} to confirm.{% endblocktrans %}</p>

@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: wagtail-agent\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 08:16-0600\n"
+"POT-Creation-Date: 2026-12-16 11:55-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: \n"
 "Language-Team: Arabic\n"
@@ -10,7 +10,8 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5;\n"
+"Plural-Forms: nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 "
+"&& n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5;\n"
 
 #: agent/loop.py:100 agent/loop.py:126
 msgid "You have used today's AI budget. It resets at midnight."
@@ -54,48 +55,48 @@ msgstr "بلغ الحد"
 msgid "not prepared"
 msgstr "لم يُجهَّز"
 
-#: agent/loop.py:276 agent/loop.py:370
+#: agent/loop.py:277 agent/loop.py:371
 msgid "prepared"
 msgstr "جُهِّز"
 
-#: agent/loop.py:323
+#: agent/loop.py:324
 msgid "unknown tool"
 msgstr "أداة غير معروفة"
 
-#: agent/loop.py:326 agent/loop.py:360
+#: agent/loop.py:327 agent/loop.py:361
 msgid "invalid arguments"
 msgstr "مدخلات غير صحيحة"
 
-#: agent/loop.py:328
+#: agent/loop.py:329
 msgid "not available"
 msgstr "غير متاحة"
 
-#: agent/loop.py:338 agent/loop.py:369
+#: agent/loop.py:339 agent/loop.py:370
 msgid "the tool failed"
 msgstr "فشلت الأداة"
 
-#: agent/loop.py:366
+#: agent/loop.py:367
 msgid "needs changes"
 msgstr "يحتاج تعديلات"
 
-#: agent/proposals.py:73
+#: agent/proposals.py:79
 #, python-format
 msgid "You may no longer do this: %(title)s"
 msgstr "لم يعد مسموحًا لك القيام بهذا: %(title)s"
 
-#: agent/proposals.py:81
+#: agent/proposals.py:87
 msgid "Something went wrong while saving. Nothing was changed."
 msgstr "حدث خطأ أثناء الحفظ. لم يتغير شيء."
 
-#: agent/proposals.py:104
+#: agent/proposals.py:110
 msgid "You confirmed the change, but it failed."
 msgstr "أكّدت التغيير، لكنه فشل."
 
-#: agent/proposals.py:111
+#: agent/proposals.py:114
 msgid "You confirmed the change."
 msgstr "أكّدت التغيير."
 
-#: agent/proposals.py:132
+#: agent/proposals.py:145
 msgid "You cancelled the change."
 msgstr "ألغيت التغيير."
 
@@ -217,11 +218,10 @@ msgstr "عنوان الـAPI"
 
 #: models.py:30
 msgid ""
-"Only for “Other”: the address the API is served at, e.g. "
-"https://example.com/v1"
+"Only for “Other”: the address the API is served at, e.g. https://example.com/"
+"v1"
 msgstr ""
-"لخيار «أخرى» فقط: العنوان الذي يُقدَّم منه الـAPI، مثل "
-"https://example.com/v1"
+"لخيار «أخرى» فقط: العنوان الذي يُقدَّم منه الـAPI، مثل https://example.com/v1"
 
 #: models.py:33
 msgid "daily token budget per user"
@@ -233,9 +233,9 @@ msgid ""
 "cache count as a tenth. 0 means no limit. Leave empty for 2,000,000 (about "
 "50 messages)."
 msgstr ""
-"عدد الرموز التي يستطيع الشخص استخدامها يوميًا؛ تُحسب الرموز المقروءة من "
-"ذاكرة المزوّد المؤقتة بعُشر قيمتها. 0 يعني بلا حد. اتركه فارغًا ليكون "
-"2,000,000 (نحو 50 رسالة)."
+"عدد الرموز التي يستطيع الشخص استخدامها يوميًا؛ تُحسب الرموز المقروءة من ذاكرة "
+"المزوّد المؤقتة بعُشر قيمتها. 0 يعني بلا حد. اتركه فارغًا ليكون 2,000,000 (نحو "
+"50 رسالة)."
 
 #: models.py:42
 msgid "site instructions"
@@ -243,14 +243,14 @@ msgstr "تعليمات الموقع"
 
 #: models.py:45
 msgid ""
-"Added to every conversation: what the site is, its audience, tone and rules."
-" E.g. “Formal Arabic. News titles under 80 characters. Always add an English"
-" summary.”"
+"Added to every conversation: what the site is, its audience, tone and rules. "
+"E.g. “Formal Arabic. News titles under 80 characters. Always add an English "
+"summary.”"
 msgstr ""
-"تُضاف إلى كل محادثة: ما هو الموقع وجمهوره وأسلوبه وقواعده. مثال: «عربية فصحى"
-" رسمية. عناوين الأخبار أقل من 80 حرفًا. أضف دائمًا ملخصًا بالإنجليزية.»"
+"تُضاف إلى كل محادثة: ما هو الموقع وجمهوره وأسلوبه وقواعده. مثال: «عربية فصحى "
+"رسمية. عناوين الأخبار أقل من 80 حرفًا. أضف دائمًا ملخصًا بالإنجليزية.»"
 
-#: models.py:52 models.py:53 views.py:458
+#: models.py:52 models.py:53 views.py:466
 msgid "AI agent settings"
 msgstr "إعدادات وكيل الذكاء الاصطناعي"
 
@@ -278,11 +278,11 @@ msgstr "حدث"
 msgid "Waiting for confirmation"
 msgstr "بانتظار التأكيد"
 
-#: models.py:133 templates/wagtail_agent/_card.html:46
+#: models.py:133 templates/wagtail_agent/_card.html:59
 msgid "Done"
 msgstr "تم"
 
-#: models.py:134 templates/wagtail_agent/_card.html:50
+#: models.py:134 templates/wagtail_agent/_card.html:63
 msgid "Cancelled"
 msgstr "أُلغي"
 
@@ -326,7 +326,7 @@ msgstr "التاريخ"
 msgid "AI agent action"
 msgstr "إجراء وكيل الذكاء الاصطناعي"
 
-#: models.py:182 views.py:557 wagtail_hooks.py:89
+#: models.py:182 views.py:565 wagtail_hooks.py:89
 msgid "AI agent activity"
 msgstr "نشاط وكيل الذكاء الاصطناعي"
 
@@ -407,16 +407,26 @@ msgstr "افتح في المحرر"
 #: templates/wagtail_agent/_card.html:23 templates/wagtail_agent/_card.html:27
 #: templates/wagtail_agent/_card.html:28
 #: templates/wagtail_agent/_messages.html:32
-#: templates/wagtail_agent/_messages.html:33 views.py:200
+#: templates/wagtail_agent/_messages.html:33 views.py:202
 msgid "Preview"
 msgstr "معاينة"
 
 #: templates/wagtail_agent/_card.html:29
-#: templates/wagtail_agent/_messages.html:34 views.py:201
+#: templates/wagtail_agent/_messages.html:34 views.py:203
 msgid "Open the preview in a new tab"
 msgstr "افتح المعاينة في تبويب جديد"
 
 #: templates/wagtail_agent/_card.html:37
+msgid "Fill in what's missing"
+msgstr "أكمل المعلومات الناقصة"
+
+#: templates/wagtail_agent/_card.html:38
+msgid ""
+"Answer here and confirm: your answers go into the content. Anything left "
+"blank stays marked for checking."
+msgstr "اكتب إجاباتك هنا ثم أكّد، وستُضاف إلى المحتوى. ما تتركه فارغًا يبقى معلَّمًا للمراجعة."
+
+#: templates/wagtail_agent/_card.html:50
 #, python-format
 msgid ""
 "This permanently deletes %(counter)s item. It can't be undone. Type "
@@ -425,49 +435,44 @@ msgid_plural ""
 "This permanently deletes %(counter)s items. It can't be undone. Type "
 "%(counter)s to confirm."
 msgstr[0] ""
-"يحذف هذا %(counter)s عناصر نهائيًا. لا يمكن التراجع. اكتب %(counter)s "
-"للتأكيد."
+"يحذف هذا %(counter)s عناصر نهائيًا. لا يمكن التراجع. اكتب %(counter)s للتأكيد."
 msgstr[1] ""
 "يحذف هذا عنصرًا واحدًا نهائيًا. لا يمكن التراجع. اكتب %(counter)s للتأكيد."
 msgstr[2] ""
-"يحذف هذا %(counter)s عناصر نهائيًا. لا يمكن التراجع. اكتب %(counter)s "
-"للتأكيد."
+"يحذف هذا %(counter)s عناصر نهائيًا. لا يمكن التراجع. اكتب %(counter)s للتأكيد."
 msgstr[3] ""
-"يحذف هذا %(counter)s عناصر نهائيًا. لا يمكن التراجع. اكتب %(counter)s "
-"للتأكيد."
+"يحذف هذا %(counter)s عناصر نهائيًا. لا يمكن التراجع. اكتب %(counter)s للتأكيد."
 msgstr[4] ""
-"يحذف هذا %(counter)s عناصر نهائيًا. لا يمكن التراجع. اكتب %(counter)s "
-"للتأكيد."
+"يحذف هذا %(counter)s عناصر نهائيًا. لا يمكن التراجع. اكتب %(counter)s للتأكيد."
 msgstr[5] ""
-"يحذف هذا %(counter)s عناصر نهائيًا. لا يمكن التراجع. اكتب %(counter)s "
-"للتأكيد."
+"يحذف هذا %(counter)s عناصر نهائيًا. لا يمكن التراجع. اكتب %(counter)s للتأكيد."
 
-#: templates/wagtail_agent/_card.html:38
+#: templates/wagtail_agent/_card.html:51
 msgid "Number of items to delete"
 msgstr "عدد العناصر المراد حذفها"
 
-#: templates/wagtail_agent/_card.html:39 tools/bulk.py:248 tools/bulk.py:369
+#: templates/wagtail_agent/_card.html:52 tools/bulk.py:248 tools/bulk.py:369
 #: tools/bulk.py:466 tools/deletes.py:183 tools/groups.py:141
 msgid "Delete"
 msgstr "حذف"
 
-#: templates/wagtail_agent/_card.html:40 templates/wagtail_agent/_card.html:43
+#: templates/wagtail_agent/_card.html:53 templates/wagtail_agent/_card.html:56
 msgid "Cancel"
 msgstr "إلغاء"
 
-#: templates/wagtail_agent/_card.html:42
+#: templates/wagtail_agent/_card.html:55
 msgid "Confirm"
 msgstr "تأكيد"
 
-#: templates/wagtail_agent/_card.html:44
+#: templates/wagtail_agent/_card.html:57
 msgid "Nothing is saved until you confirm."
 msgstr "لا يُحفظ شيء حتى تؤكد."
 
-#: templates/wagtail_agent/_card.html:48
+#: templates/wagtail_agent/_card.html:61
 msgid "Failed — nothing was changed."
 msgstr "فشل — لم يتغير شيء."
 
-#: templates/wagtail_agent/_card.html:52
+#: templates/wagtail_agent/_card.html:65
 msgid "Replaced by a newer card"
 msgstr "استُبدلت ببطاقة أحدث"
 
@@ -541,7 +546,7 @@ msgid "Conversations"
 msgstr "المحادثات"
 
 #: templates/wagtail_agent/chat.html:23 templates/wagtail_agent/chat.html:26
-#: views.py:199
+#: views.py:201
 msgid "New conversation"
 msgstr "محادثة جديدة"
 
@@ -565,12 +570,12 @@ msgstr "اسأل المساعد… اضغط Enter للإرسال وShift+Enter �
 msgid "Attach files"
 msgstr "إرفاق ملفات"
 
-#: templates/wagtail_agent/chat.html:56 views.py:198
+#: templates/wagtail_agent/chat.html:56 views.py:200
 #, python-format
 msgid "%(today)s of %(budget)s tokens used today"
 msgstr "استُخدم %(today)s من %(budget)s رمز اليوم"
 
-#: templates/wagtail_agent/chat.html:56 views.py:197
+#: templates/wagtail_agent/chat.html:56 views.py:199
 #, python-format
 msgid "%(today)s tokens used today"
 msgstr "استُخدم %(today)s رمز اليوم"
@@ -615,8 +620,8 @@ msgstr "لديك حساب في %(site_name)s"
 
 #: templates/wagtail_agent/settings.html:8
 msgid ""
-"The AI agent answers in the AI assistant chat. Choose a provider and a model"
-" that can call tools, paste the API key, test the connection, then save."
+"The AI agent answers in the AI assistant chat. Choose a provider and a model "
+"that can call tools, paste the API key, test the connection, then save."
 msgstr ""
 "يجيب وكيل الذكاء الاصطناعي في محادثة المساعد. اختر مزوّدًا ونموذجًا يدعم "
 "استدعاء الأدوات، والصق مفتاح الـAPI، واختبر الاتصال، ثم احفظ."
@@ -907,23 +912,22 @@ msgid_plural ""
 "%(count)s of these pages are live. To take them offline but keep them, "
 "unpublish instead."
 msgstr[0] ""
-"%(count)s من هذه الصفحات منشورة. لإخفائها مع الإبقاء عليها، ألغِ نشرها بدلًا"
-" من حذفها."
+"%(count)s من هذه الصفحات منشورة. لإخفائها مع الإبقاء عليها، ألغِ نشرها بدلًا "
+"من حذفها."
 msgstr[1] ""
-"إحدى هذه الصفحات منشورة. لإخفائها مع الإبقاء عليها، ألغِ نشرها بدلًا من "
-"حذفها."
+"إحدى هذه الصفحات منشورة. لإخفائها مع الإبقاء عليها، ألغِ نشرها بدلًا من حذفها."
 msgstr[2] ""
-"%(count)s من هذه الصفحات منشورة. لإخفائها مع الإبقاء عليها، ألغِ نشرها بدلًا"
-" من حذفها."
+"%(count)s من هذه الصفحات منشورة. لإخفائها مع الإبقاء عليها، ألغِ نشرها بدلًا "
+"من حذفها."
 msgstr[3] ""
-"%(count)s من هذه الصفحات منشورة. لإخفائها مع الإبقاء عليها، ألغِ نشرها بدلًا"
-" من حذفها."
+"%(count)s من هذه الصفحات منشورة. لإخفائها مع الإبقاء عليها، ألغِ نشرها بدلًا "
+"من حذفها."
 msgstr[4] ""
-"%(count)s من هذه الصفحات منشورة. لإخفائها مع الإبقاء عليها، ألغِ نشرها بدلًا"
-" من حذفها."
+"%(count)s من هذه الصفحات منشورة. لإخفائها مع الإبقاء عليها، ألغِ نشرها بدلًا "
+"من حذفها."
 msgstr[5] ""
-"%(count)s من هذه الصفحات منشورة. لإخفائها مع الإبقاء عليها، ألغِ نشرها بدلًا"
-" من حذفها."
+"%(count)s من هذه الصفحات منشورة. لإخفائها مع الإبقاء عليها، ألغِ نشرها بدلًا "
+"من حذفها."
 
 #: tools/deletes.py:140
 msgid "Links to these pages from elsewhere will break."
@@ -1000,8 +1004,8 @@ msgstr "حذف مستخدم"
 
 #: tools/deletes.py:403
 msgid ""
-"Deactivating the account instead keeps their history and authorship. Ask the"
-" assistant to deactivate them."
+"Deactivating the account instead keeps their history and authorship. Ask the "
+"assistant to deactivate them."
 msgstr ""
 "تعطيل الحساب بدلًا من حذفه يحفظ سجله ونسبة المحتوى إليه. اطلب من المساعد "
 "تعطيله."
@@ -1700,49 +1704,56 @@ msgid "Stopped."
 msgstr "توقّف."
 
 #: views.py:196
+msgid "Confirming as soon as this reply ends…"
+msgstr "سيتم التأكيد فور انتهاء هذا الرد…"
+
+#: views.py:197
+msgid "The card you confirmed is no longer waiting, so nothing was done."
+msgstr "البطاقة التي أكّدتها لم تعد بانتظار التأكيد، لذا لم يتم تنفيذ أي شيء."
+
+#: views.py:198
 msgid ""
-"The connection to the server was lost. Reload the page to see what was "
-"saved."
+"The connection to the server was lost. Reload the page to see what was saved."
 msgstr "انقطع الاتصال بالخادم. أعد تحميل الصفحة لترى ما حُفظ."
 
-#: views.py:202
+#: views.py:204
 msgid "Remove"
 msgstr "إزالة"
 
-#: views.py:203
+#: views.py:205
 msgid "Uploading…"
 msgstr "جارٍ الرفع…"
 
-#: views.py:204
+#: views.py:206
 msgid "Wait for the files to finish uploading."
 msgstr "انتظر حتى يكتمل رفع الملفات."
 
-#: views.py:223
+#: views.py:225
 msgid "Write a message first."
 msgstr "اكتب رسالة أولًا."
 
-#: views.py:225
+#: views.py:227
 msgid "The message is too long."
 msgstr "الرسالة طويلة جدًا."
 
-#: views.py:230
+#: views.py:232
 msgid "An attached file is no longer available. Attach it again."
 msgstr "لم يعد أحد الملفات المرفقة متاحًا. أرفقه مرة أخرى."
 
-#: views.py:367
+#: views.py:369
 msgid "This card is no longer waiting."
 msgstr "لم تعد هذه البطاقة بانتظار التأكيد."
 
-#: views.py:372
+#: views.py:374
 #, python-format
 msgid "Type %(count)s to confirm the delete."
 msgstr "اكتب %(count)s لتأكيد الحذف."
 
-#: views.py:422
+#: views.py:430
 msgid "Conversation deleted."
 msgstr "حُذفت المحادثة."
 
-#: views.py:450
+#: views.py:458
 msgid "AI agent settings saved."
 msgstr "حُفظت إعدادات وكيل الذكاء الاصطناعي."
 

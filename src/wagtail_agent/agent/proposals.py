@@ -1,6 +1,8 @@
 """Cards: changes the agent prepared, waiting for the user to confirm or cancel them."""
 
+import html
 import logging
+import re
 
 from django.core.exceptions import PermissionDenied
 from django.core.exceptions import ValidationError
@@ -20,6 +22,10 @@ from . import uploads
 logger = logging.getLogger(__name__)
 
 MAKES_FILES = ("create_image", "create_document")
+# "[confirm: what is missing]", as the agent writes it for a fact it doesn't have.
+MARKER = re.compile(r"\[\s*confirm\s*:\s*([^\[\]]{1,500}?)\s*\]", re.IGNORECASE)
+HTML_TAG = re.compile(r"<[a-zA-Z/]")
+MAX_ANSWER = 2000
 
 
 def pending(conversation):
@@ -169,6 +175,63 @@ def _compact(arguments):
     return text if len(text) < 3000 else text[:3000] + "…"
 
 
+def questions(proposal):
+    """The distinct [confirm: …] markers in a card's arguments: [{"marker", "question"}]."""
+    found = {}
+
+    def walk(value):
+        if isinstance(value, str):
+            for match in MARKER.finditer(value):
+                found.setdefault(match.group(0), match.group(1))
+        elif isinstance(value, dict):
+            for item in value.values():
+                walk(item)
+        elif isinstance(value, list | tuple):
+            for item in value:
+                walk(item)
+
+    for action in proposal.actions:
+        walk(action["arguments"])
+    return [{"marker": marker, "question": question} for marker, question in found.items()]
+
+
+def fill(proposal, answers):
+    """Put the user's answers in place of the card's [confirm: …] markers, before it is applied.
+
+    ``answers`` maps a marker, exactly as ``questions`` gives it, to the text that replaces it.
+    Unknown markers and blank answers are ignored; the tools validate the result again on apply.
+    """
+    known = {q["marker"] for q in questions(proposal)}
+    answers = {
+        marker: str(text).strip()[:MAX_ANSWER]
+        for marker, text in (answers or {}).items()
+        if marker in known and str(text).strip()
+    }
+    if not answers:
+        return proposal
+
+    def replace(value):
+        if isinstance(value, str):
+            # Inside HTML (rich text), the answer is text, not markup.
+            escape = html.escape if HTML_TAG.search(value) else str
+            return MARKER.sub(lambda m: escape(answers[m.group(0)]) if m.group(0) in answers else m.group(0), value)
+        if isinstance(value, dict):
+            return {key: replace(item) for key, item in value.items()}
+        if isinstance(value, list):
+            return [replace(item) for item in value]
+        return value
+
+    for action in proposal.actions:
+        action["arguments"] = replace(action["arguments"])
+        action["rows"] = [{**row, "value": replace(row["value"])} for row in action.get("rows") or []]
+    if not questions(proposal):
+        # The "points marked [confirm: …]" warning no longer applies.
+        for action in proposal.actions:
+            action["warnings"] = [w for w in action.get("warnings") or [] if "[confirm:" not in w]
+    proposal.save(update_fields=["actions"])
+    return proposal
+
+
 def render_card(proposal, request=None):
     actions = []
     for index, action in enumerate(proposal.actions):
@@ -192,6 +255,7 @@ def render_card(proposal, request=None):
             "actions": actions,
             "error": (proposal.result or {}).get("error", ""),
             "typed_count": typed_count(proposal),
+            "questions": questions(proposal) if proposal.is_pending else [],
             "confirm_url": reverse("wagtail_agent_confirm", args=[proposal.pk]),
             "cancel_url": reverse("wagtail_agent_cancel", args=[proposal.pk]),
         },

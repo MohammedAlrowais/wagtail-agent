@@ -34,7 +34,7 @@ CONTENT_HELP = (
     'snippets, pages) are ids; a file the user dropped in the chat is "upload:N" (create it with '
     "create_image or create_document in the same answer too). `child_items` replaces inline lists "
     "such as FAQs. List every field you filled in without the user saying so in `assumed_fields`. "
-    "Never invent facts: write [confirm: what is missing] where a fact is unknown."
+    "Never invent facts: write [confirm: short question] where a fact is unknown; the user answers it on the card."
 )
 
 CONTENT_PROPERTIES = {

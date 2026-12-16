@@ -193,6 +193,8 @@ def chat(request, conversation_id=None):
                 "stop": _("Stop"),
                 "send": _("Send"),
                 "stopped": _("Stopped."),
+                "confirmQueued": _("Confirming as soon as this reply ends…"),
+                "confirmGone": _("The card you confirmed is no longer waiting, so nothing was done."),
                 "failed": _("The connection to the server was lost. Reload the page to see what was saved."),
                 "tokens": _("%(today)s tokens used today"),
                 "tokensOf": _("%(today)s of %(budget)s tokens used today"),
@@ -370,6 +372,12 @@ def confirm(request, proposal_id):
     expected = proposals.typed_count(proposal)
     if expected and request.POST.get("typed", "").strip() != str(expected):
         return JsonResponse({"error": _("Type %(count)s to confirm the delete.") % {"count": expected}}, status=400)
+    try:
+        answers = json.loads(request.POST.get("answers") or "{}")
+    except ValueError:
+        answers = {}
+    if isinstance(answers, dict):
+        proposals.fill(proposal, answers)
     context = _context(request, proposal.conversation)
     last_user = proposal.conversation.messages.filter(role=Message.Role.USER).last()
     proposal = proposals.apply(context, proposal.pk, prompt=last_user.content if last_user else "")

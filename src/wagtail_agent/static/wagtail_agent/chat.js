@@ -122,6 +122,7 @@
                 await this.reload();
                 this.inputTarget.focus();
             }
+            await this.runQueued();
         }
 
         csrf() {
@@ -235,14 +236,48 @@
 
         // --- cards and questions -------------------------------------------------
 
+        // While a reply is still being written, a click on Confirm is remembered and shown,
+        // and the card is confirmed as soon as the reply ends.
         async confirm(event) {
-            if (this.busy) return;
             const button = event.currentTarget;
-            const typed = button.closest(".wa-card").querySelector(".wa-card__typed");
-            const body = new FormData();
-            if (typed) body.append("typed", typed.value.trim());
+            const card = button.closest(".wa-card");
+            if (this.busy) {
+                this.queued = { id: card.dataset.cardId, url: event.params.url };
+                button.disabled = true;
+                const status = card.querySelector(".wa-card__status");
+                if (status) status.textContent = this.strings.confirmQueued;
+                return;
+            }
             button.disabled = true;
-            await this.stream(event.params.url, body);
+            await this.stream(event.params.url, this.cardBody(card));
+        }
+
+        // What a card sends when confirmed: the typed count of a delete, and answers to its questions.
+        cardBody(card) {
+            const body = new FormData();
+            const typed = card.querySelector(".wa-card__typed");
+            if (typed) body.append("typed", typed.value.trim());
+            const answers = {};
+            card.querySelectorAll(".wa-card__answer").forEach((input) => {
+                if (input.value.trim()) answers[input.dataset.marker] = input.value.trim();
+            });
+            body.append("answers", JSON.stringify(answers));
+            return body;
+        }
+
+        // After a reply: confirm the card that was clicked meanwhile, if it is still waiting.
+        async runQueued() {
+            const queued = this.queued;
+            this.queued = null;
+            if (!queued) return;
+            const card = this.messagesTarget.querySelector(`[data-card-id="${queued.id}"]`);
+            const button = card && card.querySelector("[data-action~='wagtail-agent-chat#confirm']");
+            if (!button || button.disabled) {
+                this.appendError(this.strings.confirmGone);
+                return;
+            }
+            button.disabled = true;
+            await this.stream(queued.url, this.cardBody(card));
         }
 
         // A delete card's button works only once the number of items is typed.
@@ -253,8 +288,9 @@
         }
 
         async cancel(event) {
-            if (this.busy) return;
             const button = event.currentTarget;
+            const card = button.closest(".wa-card");
+            if (this.queued && card && this.queued.id === card.dataset.cardId) this.queued = null;
             button.disabled = true;
             try {
                 const response = await fetch(event.params.url, {
@@ -395,7 +431,21 @@
             try {
                 const response = await fetch(this.messagesUrlValue, { credentials: "same-origin" });
                 if (!response.ok) return;
+                // Keep what was typed into cards (answers, delete counts) across the reload.
+                const typed = new Map();
+                this.messagesTarget.querySelectorAll(".wa-card input").forEach((input) => {
+                    const card = input.closest(".wa-card");
+                    if (input.value) typed.set(`${card.dataset.cardId}|${input.dataset.marker || input.className}`, input.value);
+                });
                 this.messagesTarget.innerHTML = await response.text();
+                this.messagesTarget.querySelectorAll(".wa-card input").forEach((input) => {
+                    const card = input.closest(".wa-card");
+                    const value = typed.get(`${card.dataset.cardId}|${input.dataset.marker || input.className}`);
+                    if (value !== undefined) {
+                        input.value = value;
+                        input.dispatchEvent(new Event("input", { bubbles: true }));
+                    }
+                });
                 this.renderMarkdown();
                 this.scrollToEnd();
             } catch (error) {

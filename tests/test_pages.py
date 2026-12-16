@@ -407,6 +407,49 @@ def test_confirm_view_streams_the_follow_up(client, editor, news_index, context_
     assert client.post(reverse("wagtail_agent_confirm", args=[card.pk])).status_code == 409
 
 
+def test_confirm_questions_are_answered_on_the_card(client, editor, news_index, context_for):
+    context = context_for(editor)
+    fields = news_fields(
+        news_index,
+        intro="Opens at [confirm: Opening time?] in the hall.",
+        body="<p>Tickets: [Confirm: Ticket price?]</p><p>Ends [confirm: Closing time?].</p>",
+    )
+    turn(context, "Add news", {"name": "create_page", "arguments": {"page_type": "testapp.NewsPage", "fields": fields}})
+    card = Proposal.objects.get()
+    client.force_login(editor)
+    html = client.get(reverse("wagtail_agent_messages", args=[context.conversation.pk])).content.decode()
+    assert html.count('class="wa-card__answer"') == 3
+    assert "Ticket price?" in html
+
+    scripted.SCRIPT[:] = [{"text": "Saved."}]
+    answers = {
+        "[confirm: Opening time?]": "9am",
+        "[Confirm: Ticket price?]": "Free <for> all",
+        "[confirm: Unknown?]": "ignored",
+        "[confirm: Closing time?]": "  ",
+    }
+    response = client.post(reverse("wagtail_agent_confirm", args=[card.pk]), {"answers": json.dumps(answers)})
+    b"".join(response.streaming_content)
+    card.refresh_from_db()
+    assert card.status == "confirmed", card.result
+    draft = NewsPage.objects.get(title="Book fair opens").get_latest_revision_as_object()
+    assert draft.intro == "Opens at 9am in the hall."
+    assert "Free &lt;for&gt; all" in str(draft.body)
+    assert "[confirm: Closing time?]" in str(draft.body)  # left blank: still marked
+
+
+def test_answers_that_are_not_an_object_are_ignored(client, editor, news_index, context_for):
+    context = context_for(editor)
+    turn(context, "Add news", create_call(news_index))
+    card = Proposal.objects.get()
+    scripted.SCRIPT[:] = [{"text": "Saved."}]
+    client.force_login(editor)
+    response = client.post(reverse("wagtail_agent_confirm", args=[card.pk]), {"answers": "not json"})
+    b"".join(response.streaming_content)
+    card.refresh_from_db()
+    assert card.status == "confirmed"
+
+
 def test_cards_are_private(client, editor, superuser, news_index, context_for):
     turn(context_for(editor), "Add news", create_call(news_index))
     card = Proposal.objects.get()

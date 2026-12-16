@@ -270,7 +270,8 @@ def run_turn(context, text=None, attachments=()):  # noqa: C901, PLR0912, PLR091
                         call,
                         f"Prepared as card #{card.pk} with the other changes of this answer. The user sees the card "
                         "with a preview and confirms or cancels it; nothing is saved until then. In one or two "
-                        "sentences, tell them what it does and point out anything assumed or marked [confirm: …]. "
+                        "sentences, tell them what it does and point out anything assumed. Questions marked "
+                        "[confirm: …] appear as boxes on the card for the user to fill in before confirming. "
                         "Don't say it is done.",
                         error=False,
                         summary=_("prepared"),
