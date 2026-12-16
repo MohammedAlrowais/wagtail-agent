@@ -5,8 +5,8 @@ finds pages, reads their content, explains your page types and checks who can
 do what. It works with Claude, GPT, Gemini, Groq, OpenRouter or any
 OpenAI-compatible API.
 
-> **Status: 0.1.0, the first release.** Tested on Wagtail 6.3 to 8 and
-> Django 4.2 to 6.1. Feedback is welcome.
+> **Status: 0.1.0, the first release.** Tested on Python 3.11 to 3.14,
+> Wagtail 6.3 to 8 and Django 4.2 to 6.1. Feedback is welcome.
 
 ## What it does
 
@@ -163,12 +163,12 @@ ends.
 
 ## Documentation
 
-- [Writing your own tools](docs/writing-tools.md): read tools, write tools with
+- [Writing your own tools](https://github.com/MohammedAlrowais/wagtail-agent/blob/master/docs/writing-tools.md): read tools, write tools with
   cards, and the rules they follow
-- [How the agent stays inside the user's permissions](docs/security.md), and what
+- [How the agent stays inside the user's permissions](https://github.com/MohammedAlrowais/wagtail-agent/blob/master/docs/security.md), and what
   is sent to the AI provider
-- [Testing with the scripted provider](docs/testing.md)
-- [Design decisions](DESIGN.md)
+- [Testing with the scripted provider](https://github.com/MohammedAlrowais/wagtail-agent/blob/master/docs/testing.md)
+- [Design decisions](https://github.com/MohammedAlrowais/wagtail-agent/blob/master/DESIGN.md)
 
 ## Development
 
@@ -177,7 +177,7 @@ uv venv && uv pip install -e ".[test]"
 .venv/bin/python -m pytest
 ```
 
-To try it by hand, see [dev/README.md](dev/README.md). To check it against the
+To try it by hand, see [dev/README.md](https://github.com/MohammedAlrowais/wagtail-agent/blob/master/dev/README.md). To check it against the
 real model chosen in the demo's Settings → AI agent, on a throwaway copy of the
 demo database:
 
