@@ -15,6 +15,7 @@ while the model writes, then one ``{"type": "done", "result": TurnResult}``.
 
 import json
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from dataclasses import field
@@ -137,6 +138,8 @@ def check_config(config):
         raise NotConfigured(_("No model is chosen in Settings → AI agent."))
     if provider.api == "openai" and not config["base_url"]:
         raise NotConfigured(_("No API address is set for this provider."))
+    if config["base_url"] and urllib.parse.urlsplit(config["base_url"]).scheme.lower() not in ("http", "https"):
+        raise NotConfigured(_("The API address must start with http:// or https://."))
     return provider
 
 

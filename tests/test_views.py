@@ -171,3 +171,16 @@ def test_a_wrong_api_address_is_explained(client, superuser, home, settings, mon
     test = client.post(reverse("wagtail_agent_settings"), form).context["test"]
     assert test["ok"] is False
     assert test["error"] == "The AI provider ended the answer unexpectedly."
+
+
+@pytest.mark.parametrize("provider", ["custom", "anthropic"])
+def test_models_are_only_loaded_from_web_addresses(client, superuser, home, settings, tmp_path, provider):
+    settings.WAGTAIL_AGENT = {}
+    (tmp_path / "models").write_text('{"data": [{"id": "read-from-local-disk"}]}')
+    client.force_login(superuser)
+    data = {"provider": provider, "api_key": "sk-x", "base_url": f"file://{tmp_path}#"}
+    response = client.post(reverse("wagtail_agent_models"), data)
+    assert response.json() == {"models": [], "error": "The API address must start with http:// or https://."}
+    form = {"enabled": "on", "provider": "custom", "model": "m", "base_url": "ftp://example.com/v1"}
+    response = client.post(reverse("wagtail_agent_settings"), form)
+    assert response.context["form"].errors["base_url"]

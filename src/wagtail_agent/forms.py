@@ -1,5 +1,6 @@
 from django import forms
 from django.contrib.auth import get_user_model
+from django.core.validators import URLValidator
 from django.utils.translation import gettext_lazy as _
 
 from . import conf
@@ -27,6 +28,7 @@ class AgentSettingsForm(forms.ModelForm):
     def __init__(self, *args, fixed=(), config=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.fixed = set(fixed)
+        self.fields["base_url"].validators.append(URLValidator(schemes=["http", "https"]))
         self.saved_key = self.instance.api_key
         if self.saved_key:
             self.fields["api_key"].widget.attrs["placeholder"] = _("Saved key ending in …%(end)s") % {
