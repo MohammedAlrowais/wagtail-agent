@@ -12,6 +12,7 @@ from django.utils.translation import gettext_lazy
 from wagtail import hooks
 from wagtail.log_actions import log
 from wagtail.models import Collection
+from wagtail.models import GroupApprovalTask
 from wagtail.models import GroupCollectionPermission
 from wagtail.models import GroupPagePermission
 from wagtail.models import Page
@@ -52,6 +53,9 @@ def model_permissions():
 
 
 # --- grants: ("page", page_id, action) / ("collection", kind, collection_id, action) / ("model", label) ----
+# Groups can also hold ("collection_other", label, collection_id), a collection permission of another app
+# (e.g. managing collections), and ("approver", task_id), approving in a workflow task. These are never
+# granted by the tools, but adding someone to such a group hands them out.
 
 
 def parse_grants(spec, path):
@@ -105,6 +109,10 @@ def group_grants(group):
         kind = next((k for k, a in COLLECTION_APPS.items() if a == app), None)
         if kind:
             grants.add(("collection", kind, gcp.collection_id, gcp.permission.codename.rsplit("_", 1)[0]))
+        else:
+            grants.add(("collection_other", f"{app}.{gcp.permission.codename}", gcp.collection_id))
+    for task in GroupApprovalTask.objects.filter(groups=group, active=True):
+        grants.add(("approver", task.pk))
     for permission in group.permissions.select_related("content_type"):
         grants.add(("model", f"{permission.content_type.app_label}.{permission.codename}"))
     return grants
@@ -119,6 +127,20 @@ def holds(user, grant):
     if grant[0] == "page":
         page = Page.objects.filter(pk=grant[1]).first()
         return page is not None and PagePermissionPolicy().user_has_permission_for_instance(user, grant[2], page)
+    if grant[0] == "collection_other":
+        collection = Collection.objects.filter(pk=grant[2]).first()
+        app, codename = grant[1].split(".", 1)
+        return (
+            collection is not None
+            and GroupCollectionPermission.objects.filter(
+                group__in=user.groups.all(),
+                collection__in=collection.get_ancestors(inclusive=True),
+                permission__content_type__app_label=app,
+                permission__codename=codename,
+            ).exists()
+        )
+    if grant[0] == "approver":
+        return GroupApprovalTask.objects.filter(pk=grant[1], groups__in=user.groups.all()).exists()
     _kind, kind, collection_id, action = grant
     return _media_policy(kind).collections_user_has_permission_for(user, action).filter(pk=collection_id).exists()
 
@@ -152,6 +174,15 @@ def describe(grant):
             "action": ACTION_LABELS[grant[2]],
             "page": page.title if page else grant[1],
         }
+    if grant[0] == "collection_other":
+        collection = Collection.objects.filter(pk=grant[2]).first()
+        return _("%(permission)s in “%(collection)s”") % {
+            "permission": grant[1],
+            "collection": collection.name if collection else grant[2],
+        }
+    if grant[0] == "approver":
+        task = GroupApprovalTask.objects.filter(pk=grant[1]).first()
+        return _("Approve in the workflow task “%(task)s”") % {"task": task.name if task else grant[1]}
     collection = Collection.objects.filter(pk=grant[2]).first()
     return _("%(action)s: %(kind)s in “%(collection)s”") % {
         "action": ACTION_LABELS[grant[3]],

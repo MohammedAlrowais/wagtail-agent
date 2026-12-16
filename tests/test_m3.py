@@ -14,6 +14,7 @@ from wagtail.contrib.redirects.models import Redirect
 from wagtail.documents import get_document_model
 from wagtail.images import get_image_model
 from wagtail.models import Collection
+from wagtail.models import GroupApprovalTask
 from wagtail.models import GroupCollectionPermission
 from wagtail.models import GroupPagePermission
 
@@ -386,6 +387,30 @@ def test_groups_cannot_grant_what_you_do_not_hold(news_index, context_for, djang
         )
     with pytest.raises(ToolError, match="not a permission groups can be given"):
         all_tools()["create_group"].prepare(context_for(manager), name="Mine", model_permissions=["nope.not_real"])
+
+
+def test_user_managers_cannot_join_groups_with_collection_or_approval_powers(home, context_for, django_user_model):
+    manager = django_user_model.objects.create_user("manager", "m@example.com", "pw")
+    manager.user_permissions.add(*Permission.objects.filter(codename__in=["add_user", "change_user", "access_admin"]))
+    manager = django_user_model.objects.get(pk=manager.pk)
+    collection_admins = Group.objects.create(name="Collection admins")
+    GroupCollectionPermission.objects.create(
+        group=collection_admins,
+        collection=Collection.get_first_root_node(),
+        permission=Permission.objects.get(content_type__app_label="wagtailcore", codename="delete_collection"),
+    )
+    approvers = Group.objects.create(name="Approvers")
+    task = GroupApprovalTask.objects.create(name="Approve")
+    task.groups.add(approvers)
+    tools = all_tools()
+    with pytest.raises(ToolError, match="wagtailcore.delete_collection in “Root”"):
+        tools["edit_user"].prepare(context_for(manager), user_id=manager.pk, add_groups=["Collection admins"])
+    with pytest.raises(ToolError, match="permissions you hold yourself"):
+        tools["create_users"].prepare(
+            context_for(manager), users=[{"email": "x@example.com", "groups": ["Collection admins"]}]
+        )
+    with pytest.raises(ToolError, match="Approve in the workflow task “Approve”"):
+        tools["edit_user"].prepare(context_for(manager), user_id=manager.pk, add_groups=["Approvers"])
 
 
 # --- redirects -------------------------------------------------------------------------------------
