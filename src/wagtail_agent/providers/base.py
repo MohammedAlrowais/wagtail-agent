@@ -171,8 +171,8 @@ class BaseClient:
         headers = {"User-Agent": USER_AGENT, **(headers or {})}
         if body is not None:
             headers["Content-Type"] = "application/json; charset=UTF-8"
-        request = urllib.request.Request(url, data=body, headers=headers, method=method)  # noqa: S310
         try:
+            request = urllib.request.Request(url, data=body, headers=headers, method=method)  # noqa: S310
             return urllib.request.urlopen(request, timeout=self.timeout)  # noqa: S310 - URLs from settings
         except urllib.error.HTTPError as exc:
             text = exc.read().decode("utf-8", "replace")

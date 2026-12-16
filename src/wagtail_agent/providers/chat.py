@@ -108,9 +108,14 @@ class ChatClient(BaseClient):
     def list_models(self):
         headers = self.headers if self.config["api_key"] else {}
         with self.request(f"{self.config['base_url']}/models", headers=headers, method="GET") as response:
-            data = json.loads(response.read().decode("utf-8"))
+            try:
+                data = json.loads(response.read().decode("utf-8"))
+            except (ValueError, OSError, http.client.HTTPException):
+                data = None
+        if not isinstance(data, dict):
+            raise ProviderError(_("The API address did not answer like an OpenAI-compatible API. Check the address."))
         models = []
-        for item in (data or {}).get("data", []):
+        for item in data.get("data") or []:
             if not isinstance(item, dict) or not item.get("id"):
                 continue
             model_id = item["id"].removeprefix("models/")  # Gemini lists "models/gemini-..."

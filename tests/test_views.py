@@ -149,3 +149,25 @@ def test_budget_on_the_settings_page(client, superuser, home, settings):
     form = client.get(reverse("wagtail_agent_settings")).context["form"]
     assert form.fields["daily_token_budget"].disabled
     assert form["daily_token_budget"].value() == 1_000
+
+
+def test_a_wrong_api_address_is_explained(client, superuser, home, settings, monkeypatch):
+    import io
+    import urllib.request
+
+    settings.WAGTAIL_AGENT = {}
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *args, **kwargs: io.BytesIO(b"<html>Welcome</html>"))
+    client.force_login(superuser)
+    models_url = reverse("wagtail_agent_models")
+    data = {"provider": "custom", "api_key": "sk-x", "base_url": "https://example.com"}
+    response = client.post(models_url, data)
+    assert response.status_code == 200
+    assert "OpenAI-compatible" in response.json()["error"]
+    response = client.post(models_url, {**data, "base_url": "api.example.com/v1"})
+    assert response.status_code == 200
+    assert response.json()["error"]
+
+    form = {"test": "1", "enabled": "on", "provider": "custom", "model": "m", **data}
+    test = client.post(reverse("wagtail_agent_settings"), form).context["test"]
+    assert test["ok"] is False
+    assert test["error"] == "The AI provider ended the answer unexpectedly."
