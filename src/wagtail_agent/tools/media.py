@@ -246,6 +246,24 @@ class EditDocument(_EditMedia):
 # --- collections ---------------------------------------------------------------------------
 
 
+def _collection_name(value):
+    """A collection name trimmed like the admin's collection form does; it can't be blank."""
+    name = value.strip()
+    if not name:
+        msg = "The collection name can't be blank."
+        raise ToolError(msg)
+    return name
+
+
+def _check_sibling(parent, name, collection=None):
+    siblings = parent.get_children().filter(name__iexact=name)
+    if collection is not None:
+        siblings = siblings.exclude(pk=collection.pk)
+    if siblings.exists():
+        msg = f"“{parent.name}” already has a collection called “{name}”."
+        raise ToolError(msg)
+
+
 class CreateCollection(WriteTool):
     name = "create_collection"
     label = gettext_lazy("Create collection")
@@ -268,21 +286,21 @@ class CreateCollection(WriteTool):
         if parent is None:
             msg = f"You may not add collections under collection {parent_id}."
             raise ToolError(msg)
-        if parent.get_children().filter(name__iexact=arguments["name"]).exists():
-            msg = f"“{parent.name}” already has a collection called “{arguments['name']}”."
-            raise ToolError(msg)
-        return parent
+        name = _collection_name(arguments["name"])
+        _check_sibling(parent, name)
+        return parent, name
 
     def prepare(self, context, **arguments):
-        parent = self.check(context, arguments)
+        parent, name = self.check(context, arguments)
         rows = [
-            {"label": _("Name"), "value": arguments["name"], "assumed": False},
+            {"label": _("Name"), "value": name, "assumed": False},
             {"label": _("Under"), "value": parent.name, "assumed": not arguments.get("parent_id")},
         ]
-        return Prepared(title=_("Create collection “%(name)s”") % {"name": arguments["name"]}, rows=rows)
+        return Prepared(title=_("Create collection “%(name)s”") % {"name": name}, rows=rows)
 
     def apply(self, context, arguments, state):
-        collection = self.check(context, arguments).add_child(name=arguments["name"])
+        parent, name = self.check(context, arguments)
+        collection = parent.add_child(name=name)
         log(instance=collection, action="wagtail.create", user=context.user)
         return {
             "summary": _("Created collection “%(name)s” (id %(id)s).") % {"name": collection.name, "id": collection.pk},
@@ -315,16 +333,18 @@ class RenameCollection(WriteTool):
         if collection is None:
             msg = f"No collection {arguments['collection_id']} that you may rename."
             raise ToolError(msg)
-        return collection
+        name = _collection_name(arguments["name"])
+        _check_sibling(collection.get_parent(), name, collection)
+        return collection, name
 
     def prepare(self, context, **arguments):
-        collection = self.check(context, arguments)
-        rows = [{"label": _("Name"), "value": f"{collection.name} → {arguments['name']}", "assumed": False}]
+        collection, name = self.check(context, arguments)
+        rows = [{"label": _("Name"), "value": f"{collection.name} → {name}", "assumed": False}]
         return Prepared(title=_("Rename collection “%(name)s”") % {"name": collection.name}, rows=rows)
 
     def apply(self, context, arguments, state):
-        collection = self.check(context, arguments)
-        collection.name = arguments["name"]
+        collection, name = self.check(context, arguments)
+        collection.name = name
         collection.save()
         log(instance=collection, action="wagtail.edit", user=context.user)
         return {"summary": _("Renamed the collection to “%(name)s”.") % {"name": collection.name}}

@@ -357,6 +357,23 @@ def test_collections(superuser, context_for):
         all_tools()["create_collection"].prepare(context, name="events 2026")
 
 
+def test_collection_names_are_trimmed_and_unique_among_siblings(superuser, context_for):
+    context = context_for(superuser)
+    tools = all_tools()
+    with pytest.raises(ToolError, match="can't be blank"):
+        tools["create_collection"].prepare(context, name=" ")
+    _prepared, result = run(context, "create_collection", name=" Photos ")
+    assert Collection.objects.get(pk=result["object_id"]).name == "Photos"
+    with pytest.raises(ToolError, match="already has"):
+        tools["create_collection"].prepare(context, name="Photos ")
+    _prepared, result = run(context, "create_collection", name="Docs")
+    with pytest.raises(ToolError, match="already has"):
+        tools["rename_collection"].prepare(context, collection_id=result["object_id"], name="photos")
+    with pytest.raises(ToolError, match="can't be blank"):
+        tools["rename_collection"].prepare(context, collection_id=result["object_id"], name="")
+    run(context, "rename_collection", collection_id=result["object_id"], name="DOCS")
+
+
 # --- snippets -------------------------------------------------------------------------------
 
 
