@@ -251,3 +251,11 @@ def test_the_settings_page_names_the_key_in_use(client, superuser, home, setting
     response = client.get(reverse("wagtail_agent_settings"))
     assert response.context["key_from_env"] is True
     assert "WAGTAIL_AGENT_API_KEY</code> environment variable" in response.content.decode()
+
+
+def test_send_refuses_an_id_that_is_not_a_number(client, editor, home):
+    client.force_login(editor)
+    response = client.post(reverse("wagtail_agent_send"), {"message": "hi", "conversation": "abc"})
+    assert response.status_code == 404
+    assert not Message.objects.exists()
+
