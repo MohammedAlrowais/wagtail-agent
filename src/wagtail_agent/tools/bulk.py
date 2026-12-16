@@ -11,6 +11,7 @@ from django.db.models import Q
 from django.utils.dateparse import parse_date
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
+from django.utils.translation import ngettext
 from wagtail.actions.delete_page import DeletePageAction
 from wagtail.actions.move_page import MovePageAction
 from wagtail.actions.unpublish_page import UnpublishPageAction
@@ -139,7 +140,8 @@ class BulkTool(WriteTool):
         if frozen:
             state["frozen"] = frozen
         return Prepared(
-            title=_("%(action)s: %(count)s items") % {"action": self.describe_action(arguments), "count": len(items)},
+            title=ngettext("%(action)s: %(count)s item", "%(action)s: %(count)s items", len(items))
+            % {"action": self.describe_action(arguments), "count": len(items)},
             rows=rows,
             warnings=warnings,
             state=state,
@@ -171,7 +173,7 @@ class BulkTool(WriteTool):
             if not deleting:
                 context.mark_changed(obj)
         return {
-            "summary": _("%(action)s: done for %(count)s items.")
+            "summary": ngettext("%(action)s: done for %(count)s item.", "%(action)s: done for %(count)s items.", done)
             % {"action": self.describe_action(arguments), "count": done}
         }
 

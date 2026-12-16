@@ -17,6 +17,7 @@ from django.core.validators import validate_email
 from django.db import transaction
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
+from django.utils.translation import ngettext
 from wagtail.admin.admin_url_finder import AdminURLFinder
 from wagtail.log_actions import log
 from wagtail.permission_policies import ModelPermissionPolicy
@@ -260,7 +261,10 @@ class CreateUsers(WriteTool):
             )
             if mail_warning():
                 warnings.append(mail_warning())
-        title = _("Create %(count)s users") % {"count": len(built)} if len(built) > 1 else _("Create user")
+        count = len(built)
+        title = ngettext("Create %(count)s user", "Create %(count)s users", count) % {"count": count}
+        if count == 1:
+            title = _("Create user")
         return Prepared(title=title, rows=rows, warnings=warnings)
 
     def apply(self, context, arguments, state):

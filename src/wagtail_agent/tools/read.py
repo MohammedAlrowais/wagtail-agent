@@ -6,6 +6,7 @@ from django.contrib.auth.models import Group
 from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import ngettext
 from wagtail.admin.admin_url_finder import AdminURLFinder
 from wagtail.models import Collection
 from wagtail.models import Locale
@@ -107,10 +108,13 @@ class GetSiteOverview(Tool):
         }
 
     def summarize(self, result):
-        return _("%(sites)s sites, %(types)s page types") % {
-            "sites": len(result["sites"]),
-            "types": len(result["page_types"]),
-        }
+        sites, types = len(result["sites"]), len(result["page_types"])
+        return ", ".join(
+            [
+                ngettext("%(count)s site", "%(count)s sites", sites) % {"count": sites},
+                ngettext("%(count)s page type", "%(count)s page types", types) % {"count": types},
+            ]
+        )
 
 
 class DescribeModel(Tool):

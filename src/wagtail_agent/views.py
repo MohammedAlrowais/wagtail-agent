@@ -22,6 +22,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils import translation
 from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from django.views.decorators.http import require_POST
 from wagtail.models import PreviewableMixin
 from wagtail.models import Site
@@ -217,7 +218,11 @@ def chat(request, conversation_id=None):
                 "remove": _("Remove"),
                 "uploading": _("Uploading…"),
                 "waitUploads": _("Wait for the files to finish uploading."),
-                "tooManyFiles": _("Only %(count)s files can be added at once; the others were left out.")
+                "tooManyFiles": ngettext(
+                    "Only %(count)s file can be added at once; the others were left out.",
+                    "Only %(count)s files can be added at once; the others were left out.",
+                    MAX_FILES,
+                )
                 % {"count": MAX_FILES},
             },
         },
@@ -268,7 +273,9 @@ def upload(request):
     _require_use(request)
     files = request.FILES.getlist("files")
     kept, refused = [], []
-    too_many = _("Only %(count)s files can be added at once.") % {"count": MAX_FILES}
+    too_many = ngettext(
+        "Only %(count)s file can be added at once.", "Only %(count)s files can be added at once.", MAX_FILES
+    ) % {"count": MAX_FILES}
     refused.extend({"name": uploaded.name, "error": too_many} for uploaded in files[MAX_FILES:])
     for uploaded in files[:MAX_FILES]:
         try:

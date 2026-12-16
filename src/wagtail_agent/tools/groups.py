@@ -9,6 +9,7 @@ from django.contrib.auth.models import Group
 from django.contrib.auth.models import Permission
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
+from django.utils.translation import ngettext
 from wagtail import hooks
 from wagtail.log_actions import log
 from wagtail.models import Collection
@@ -285,7 +286,8 @@ class ListPermissions(Tool):
         }
 
     def summarize(self, result):
-        return _("%(count)s permissions") % {"count": len(result["model_permissions"])}
+        count = len(result["model_permissions"])
+        return ngettext("%(count)s permission", "%(count)s permissions", count) % {"count": count}
 
 
 def _name(value):
@@ -400,7 +402,16 @@ class EditGroup(WriteTool):
         return Prepared(
             title=_("Change group “%(name)s”") % {"name": group.name},
             rows=rows,
-            warnings=[_("This changes what its %(count)s members can do.") % {"count": members}] if members else [],
+            warnings=[
+                ngettext(
+                    "This changes what its %(count)s member can do.",
+                    "This changes what its %(count)s members can do.",
+                    members,
+                )
+                % {"count": members}
+            ]
+            if members
+            else [],
         )
 
     def apply(self, context, arguments, state):

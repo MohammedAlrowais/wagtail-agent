@@ -18,6 +18,7 @@ from django.utils.html import strip_tags
 from django.utils.text import Truncator
 from django.utils.text import slugify
 from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from wagtail.admin.rich_text.converters.contentstate import ContentstateConverter
 from wagtail.blocks import StreamValue
 from wagtail.fields import RichTextField
@@ -514,7 +515,12 @@ def describe_value(instance, name):  # noqa: PLR0911
     kind = type(field).__name__
     if isinstance(value, StreamValue):
         kinds = [child.block_type for child in value]
-        return _("%(count)s blocks: %(kinds)s") % {"count": len(kinds), "kinds": ", ".join(kinds)} if kinds else "—"
+        if not kinds:
+            return "—"
+        return ngettext("%(count)s block: %(kinds)s", "%(count)s blocks: %(kinds)s", len(kinds)) % {
+            "count": len(kinds),
+            "kinds": ", ".join(kinds),
+        }
     if isinstance(field, RichTextField) or isinstance(value, RichText):
         source = value.source if isinstance(value, RichText) else value
         return Truncator(strip_tags(source or "")).chars(160) or "—"
@@ -550,5 +556,6 @@ def rows_for(instance, names, relations=(), assumed=()):
     for relation in relations:
         count = len(getattr(instance, relation).all())
         label = str(model._meta.get_field(relation).related_model._meta.verbose_name_plural).capitalize()  # noqa: SLF001
-        rows.append({"label": label, "value": _("%(count)s items") % {"count": count}, "assumed": relation in assumed})
+        value = ngettext("%(count)s item", "%(count)s items", count) % {"count": count}
+        rows.append({"label": label, "value": value, "assumed": relation in assumed})
     return rows

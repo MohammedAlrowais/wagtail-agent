@@ -12,6 +12,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
+from django.utils.translation import ngettext
 from wagtail.actions.copy_page import CopyPageAction
 from wagtail.actions.move_page import MovePageAction
 from wagtail.actions.revert_to_page_revision import RevertToPageRevisionAction
@@ -508,7 +509,12 @@ class UnpublishPage(WriteTool):
         if arguments.get("include_descendants"):
             count = page.get_descendants().live().count()
             rows.append(
-                {"label": _("Also"), "value": _("%(count)s live child pages") % {"count": count}, "assumed": False}
+                {
+                    "label": _("Also"),
+                    "value": ngettext("%(count)s live child page", "%(count)s live child pages", count)
+                    % {"count": count},
+                    "assumed": False,
+                }
             )
         return Prepared(title=_("Unpublish “%(title)s”") % {"title": page.title}, rows=rows)
 
@@ -566,7 +572,11 @@ class MovePage(WriteTool):
         ]
         warnings = []
         if page.numchild:
-            warnings.append(_("Its %(count)s child pages move with it.") % {"count": page.get_descendants().count()})
+            count = page.get_descendants().count()
+            warnings.append(
+                ngettext("Its %(count)s child page moves with it.", "Its %(count)s child pages move with it.", count)
+                % {"count": count}
+            )
         if page.live:
             warnings.append(_("The page's address changes; links to the old address may break."))
         return Prepared(title=_("Move “%(title)s”") % {"title": page.title}, rows=rows, warnings=warnings)
@@ -641,10 +651,12 @@ class CopyPage(WriteTool):
             {"label": _("Slug"), "value": slug, "assumed": not arguments.get("new_slug")},
         ]
         if recursive:
+            descendants = page.get_descendants().count()
             rows.append(
                 {
                     "label": _("With"),
-                    "value": _("%(count)s child pages") % {"count": page.get_descendants().count()},
+                    "value": ngettext("%(count)s child page", "%(count)s child pages", descendants)
+                    % {"count": descendants},
                     "assumed": False,
                 }
             )
@@ -768,7 +780,8 @@ class GetPageHistory(Tool):
         }
 
     def summarize(self, result):
-        return _("%(count)s revisions") % {"count": len(result["revisions"])}
+        count = len(result["revisions"])
+        return ngettext("%(count)s revision", "%(count)s revisions", count) % {"count": count}
 
 
 class PreviewPage(Tool):

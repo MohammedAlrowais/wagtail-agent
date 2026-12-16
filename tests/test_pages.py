@@ -804,3 +804,12 @@ def test_page_types_without_preview_offer_none(client, editor, news, news_index,
     assert client.get(reverse("wagtail_agent_page_preview", args=[news[0].pk])).status_code == 404
     with pytest.raises(ToolError):
         all_tools()["preview_page"].run(context, page_id=news[0].pk)
+
+
+def test_count_strings_use_the_singular_for_one(superuser, home, news_index, context_for):
+    context = context_for(superuser)
+    news_index.add_child(instance=NewsPage(title="Only child", date="2026-12-01", intro="x", live=True))
+    prepared = all_tools()["unpublish_page"].prepare(context, page_id=news_index.pk, include_descendants=True)
+    assert prepared.rows[-1]["value"] == "1 live child page"
+    overview = all_tools()["get_site_overview"]
+    assert overview.summarize(overview.run(context)).startswith("1 site, ")

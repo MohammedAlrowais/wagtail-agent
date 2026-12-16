@@ -186,7 +186,14 @@ class DeletePage(WriteTool):
         warnings = [permanent_warning(), *impact_warnings]
         translations = page.get_translations().count() if hasattr(page, "get_translations") else 0
         if translations:
-            warnings.append(_("Its %(count)s translations are not deleted.") % {"count": translations})
+            warnings.append(
+                ngettext(
+                    "Its %(count)s translation is not deleted.",
+                    "Its %(count)s translations are not deleted.",
+                    translations,
+                )
+                % {"count": translations}
+            )
         return Prepared(
             title=_("Delete “%(title)s”") % {"title": page.title},
             rows=rows,
@@ -204,7 +211,11 @@ class DeletePage(WriteTool):
         title = page.title
         DeletePageAction(page, user=context.user).execute()
         if len(ids) > 1:
-            summary = _("Deleted “%(title)s” and its %(count)s child pages.") % {"title": title, "count": len(ids) - 1}
+            summary = ngettext(
+                "Deleted “%(title)s” and its %(count)s child page.",
+                "Deleted “%(title)s” and its %(count)s child pages.",
+                len(ids) - 1,
+            ) % {"title": title, "count": len(ids) - 1}
         else:
             summary = _("Deleted “%(title)s”.") % {"title": title}
         return {"summary": summary}
@@ -408,7 +419,12 @@ class DeleteGroup(_DeleteObject):
         if not members:
             return [], []
         return [{"label": _("Members"), "value": str(members), "assumed": False, "change": "remove"}], [
-            _("Its %(count)s members lose what the group allowed them to do.") % {"count": members}
+            ngettext(
+                "Its %(count)s member loses what the group allowed them to do.",
+                "Its %(count)s members lose what the group allowed them to do.",
+                members,
+            )
+            % {"count": members}
         ]
 
 
@@ -452,8 +468,17 @@ class DeleteUser(_DeleteObject):
         ]
         rows = []
         if owned:
-            rows.append({"label": _("Owns"), "value": _("%(count)s pages") % {"count": owned}, "assumed": False})
-            warnings.append(_("Their %(count)s pages will have no owner.") % {"count": owned})
+            rows.append(
+                {
+                    "label": _("Owns"),
+                    "value": ngettext("%(count)s page", "%(count)s pages", owned) % {"count": owned},
+                    "assumed": False,
+                }
+            )
+            warnings.append(
+                ngettext("Their %(count)s page will have no owner.", "Their %(count)s pages will have no owner.", owned)
+                % {"count": owned}
+            )
         return rows, warnings
 
 
